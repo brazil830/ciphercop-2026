@@ -66,7 +66,7 @@ backend/.venv/Scripts/python scripts/run_demo.py --failure-demo   # drives the 3
 powershell -File scripts/test.ps1      # backend pytest, frontend vitest, frontend build
 ```
 
-Open http://localhost:5173 and sign in as `operator`, `field_officer` or `supervisor` (passwords: `DEMO_*_PASSWORD` in `.env`). Submit a fixture from `backend/fixtures/audio` and follow `docs/demo-runbook.md`. API docs: http://localhost:8000/api/v1/docs.
+Open http://localhost:5173 and sign in as `operator`, `field_officer` or `supervisor` (passwords: `DEMO_*_PASSWORD` in `.env`). Submit a fixture from `backend/fixtures/audio` and follow `docs/demo-runbook.md`. After `npm run build` in `frontend/`, the backend serves `frontend/dist` itself, so the UI is also at http://localhost:8000. API docs: http://localhost:8000/api/v1/docs.
 
 ## Layout
 

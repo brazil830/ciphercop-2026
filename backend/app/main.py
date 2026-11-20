@@ -6,6 +6,9 @@ from alembic import command
 from alembic.config import Config
 from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import websocket
 from app.api.routes import analysis, approvals, audit, auth, dispatches, health, incidents, inputs, reports
@@ -21,6 +24,15 @@ from app.workers import runner
 
 API_PREFIX = "/api/v1"
 logger = logging.getLogger("app.main")
+
+
+class SpaFiles(StaticFiles):
+    """StaticFiles that answers non-GET/HEAD requests with 404 (not 405), so unknown API routes keep their 404 envelope."""
+
+    async def get_response(self, path, scope):
+        if scope["method"] not in ("GET", "HEAD"):
+            raise StarletteHTTPException(status_code=404)
+        return await super().get_response(path, scope)
 
 
 def run_migrations(url: str) -> None:
@@ -76,6 +88,28 @@ def create_app() -> FastAPI:
         api.include_router(approvals.router)
     api.include_router(websocket.router)
     app.include_router(api)
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon() -> Response:
+        return Response(status_code=204)
+
+    dist = BACKEND_DIR.parent / "frontend" / "dist"
+    if (dist / "index.html").is_file():
+        # Mounted last so the /api/v1 routes above take precedence.
+        app.mount("/", SpaFiles(directory=dist, html=True), name="frontend")
+    else:
+
+        @app.get("/", include_in_schema=False)
+        def root() -> dict:
+            return {
+                "service": app.title,
+                "version": app.version,
+                "status": "ok",
+                "docs": f"{API_PREFIX}/docs",
+                "health": f"{API_PREFIX}/health",
+                "frontend": "http://localhost:5173",
+            }
+
     return app
 
 

@@ -23,6 +23,8 @@ Optional:
 
 All generated data and simulated telemetry must be visibly labelled as demo/simulated.
 
+Where to open it: the dashboard is at http://localhost:5173 in dev mode. After `npm run build` in `frontend/`, the backend serves `frontend/dist` and the dashboard is at http://localhost:8000. API docs are at http://localhost:8000/api/v1/docs.
+
 ## 3. Pre-demo checklist
 
 - [ ] Database migrations applied.
