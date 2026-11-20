@@ -58,7 +58,7 @@ def dispatch_out(d: m.Dispatch) -> dict:
         "status": d.status,
         "mode": d.mode,
         "is_simulated": d.mode == "simulation",
-        "model_name": "drone-simulator-v1",
+        "model_name": "drone-flight-engine-v1",
         "target": {"latitude": d.target_latitude, "longitude": d.target_longitude},
         "requested_by": d.requested_by,
         "operator_confirmed_at": iso(d.operator_confirmed_at),
@@ -111,7 +111,11 @@ def telemetry_out(t: m.TelemetryPoint) -> dict:
         "altitude_m": t.altitude_m,
         "speed_mps": t.speed_mps,
         "heading_deg": t.heading_deg,
+        "position_m": {"east": t.east_m, "north": t.north_m, "up": t.altitude_m},  # local frame, origin at the launch point
+        "climb_rate_mps": t.climb_rate_mps,
+        "camera_pitch_deg": t.camera_pitch_deg,
+        "flight_time_s": t.flight_time_s,
         "recorded_at": iso(t.recorded_at),
         "is_simulated": t.is_simulated,
-        "model_name": "drone-simulator-v1",
+        "model_name": "drone-flight-engine-v1",
     }

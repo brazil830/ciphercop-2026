@@ -1,9 +1,9 @@
 """Drive the three demo scenarios through the REST API (docs/demo-runbook.md sections 4-6) and print the demo metrics.
 
-Requires a running backend with demo users and the synthetic fixtures (scripts/dev.ps1, or reset_demo.ps1 then uvicorn).
+Requires a running backend with demo users, the [ml] models (scripts/fetch_models.py) and media/samples (scripts/dev.ps1).
 Usage: backend/.venv/Scripts/python scripts/run_demo.py [--base-url http://localhost:8000/api/v1] [--failure-demo]
 
-Everything here is simulated: fixture audio/video, simulated drone, simulated cell-tower data. The script measures
+Audio and video are real samples run through Whisper and YOLO; the drone (software flight engine) and cell-tower data are\nsimulated and labelled. The script measures
 and reports; it never claims the 60 s target is met unless the measured value says so.
 """
 import argparse
@@ -17,12 +17,12 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIO = ROOT / "backend" / "fixtures" / "audio"
+AUDIO = ROOT / "media" / "samples"  # real speech (Windows SAPI voice) transcribed by Whisper; see media/samples/README.md
 
 SCENARIOS = [
-    {"name": "crowd", "audio": "crowd_report", "clip": "crowd.avi", "camera": (13.0827, 80.2707)},
-    {"name": "protest", "audio": "protest_report", "clip": "protest.avi", "camera": (13.0878, 80.2785)},
-    {"name": "crime_scene", "audio": "crime_scene_report", "clip": "crime_scene.avi", "camera": (13.0674, 80.2376)},
+    {"name": "crowd", "audio": "crowd_report", "clip": "vtest.avi", "camera": (13.0827, 80.2707)},
+    {"name": "protest", "audio": "protest_report", "clip": "vtest.avi", "camera": (13.0878, 80.2785)},
+    {"name": "crime_scene", "audio": "crime_scene_report", "clip": "vtest.avi", "camera": (13.0674, 80.2376)},
 ]
 
 

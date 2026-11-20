@@ -118,8 +118,8 @@ def build_report(db: Session, incident: Incident, scenario: str, user_id: str | 
 
     limitations = list(BASE_LIMITATIONS)
     if any(e["is_simulated"] for e in latest.values()) or dispatches:
-        limitations.append("Simulated data (fixture video analysis, simulated cell-tower data, simulated drone mission and telemetry) is labelled "
-                           "and does not represent a real aircraft or real crowd.")
+        limitations.append("Simulated data (software-drone flight and telemetry, simulated cell-tower data, and any output of a fixture backend) "
+                           "is labelled and does not represent a real aircraft. Drone-camera frames are a computed view of recorded footage.")
     if not resolved:
         limitations.append("The incident location is not resolved; nothing here is a confirmed position.")
     if not latest:

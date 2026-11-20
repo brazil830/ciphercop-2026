@@ -6,12 +6,12 @@ Status: **covered** = implemented and tested; **partial** = implemented with a s
 
 | ID | Pri | Status | Notes |
 |---|---|---|---|
-| FR1 | P0 | covered (mock speech) / partial (real Whisper) | Mock sidecar speech adapter tested end to end. `WhisperAdapter` is import-guarded and untested (ml extra not installed). Unclear audio yields needs_review. |
+| FR1 | P0 | covered (real Whisper) | `WhisperAdapter` (base model, CPU) transcribes real SAPI-spoken radio reports end to end (`test_real_paths.py`); noise/silence gives `needs_review` with no text; corrupt audio and missing weights are visible failures. Legacy mock sidecar adapter remains only for `SPEECH_BACKEND=mock` suites. |
 | FR2 | P0 | covered | Offline fixture gazetteer, unique/ambiguous/unknown, GeoJSON [lon,lat], H3. Live geocoding provider not built. |
-| FR3 | P0 | covered (fixture model) / partial (YOLO) | OpenCV blob counter on recorded clips. `YoloAdapter` import-guarded, untested. Webcam capture not implemented; allowlisted RTSP not exercised against a real stream. |
+| FR3 | P0 | covered (real YOLO) | `YoloAdapter` (yolov8n) counts people in real photos (exact on 4- and 2-person ground truth), real surveillance video and drone-rendered frames; degraded-condition tests never over-count; missing weights gives `ANALYSIS_FAILED`. Webcam capture not implemented; allowlisted RTSP not exercised against a real stream. |
 | FR4 | P1 | covered | Seeded simulator, labelled simulated, comparison status. Not live telecom data. |
 | FR5 | P0 | covered | Rule-based proposal, operator review/correct. |
-| FR6 | P0 | covered (simulation) / not covered (real drone) | Simulated mission, route, telemetry, cancel. Real drone mode refused. |
+| FR6 | P0 | covered (3D software drone) / not covered (real drone) | Physics-limited 3D flight engine (speed, acceleration, climb, yaw limits; take-off, transit, orbit, return, landing), computed telemetry with local x/y/z, rendered camera frames analysed by YOLO, out-of-range refusal, cancel, 3D track view. Real drone mode refused. |
 | FR7 | P0 | covered | Aerial fixture analysed; report with findings, density, limitations, suggestions. |
 | FR8 | P1 | covered | Protest report, no identification. |
 | FR9 | P1 | covered | Perimeter suggestion annotation, report sharing to field officers. |
@@ -50,7 +50,7 @@ Status: **covered** = implemented and tested; **partial** = implemented with a s
 | P2-07 read match result audited | not covered | No match result exists in this build. |
 | Security and negative tests | covered | `test_policy_security.py`, `test_auth_errors.py`, `test_inputs.py`, `test_dispatch_audit.py`, `test_websocket.py`. "Sensitive media references not exposed" covered for stream credentials. |
 | Geospatial tests | covered | `test_geo_incidents.py`, `test_pipeline.py` |
-| Video/model tests | partial | Empty scene, interruption, density bands vs labelled synthetic frames. Daylight/low-light, angles and occlusion are not tested; no real model evaluated. |
+| Video/model tests | covered | Real Whisper/YOLO on real media with accuracy thresholds (`test_real_paths.py`); low-light, low-resolution, compression and occlusion never over-count. Accuracy under degradation is not asserted beyond "never invents people". |
 | E2E scenarios and performance | covered | `test_e2e_scenarios.py` |
 | Frontend | covered | API errors, role rendering, dispatch disabled, SIMULATED labels, WS reconnect, face-match UI absent, audit filter, map pins |
 
@@ -71,7 +71,7 @@ Status: **covered** = implemented and tested; **partial** = implemented with a s
 
 ## Explicitly not covered
 
-Real drone integration, real Whisper/YOLO model validation, webcam capture, live RTSP verification, P2 face-recognition model and watchlist data, retention/deletion jobs, PostgreSQL/PostGIS runtime (migration branch present, not executed against a database), browser end-to-end tests, rate limiting across multiple processes (in-process limiter), TLS/deployment hardening, legal/aviation approvals.
+Real drone integration, accuracy validation of Whisper/YOLO on field data, webcam capture, live RTSP verification, P2 face-recognition model and watchlist data, retention/deletion jobs, PostgreSQL/PostGIS runtime (migration branch present, not executed against a database), browser end-to-end tests, rate limiting across multiple processes (in-process limiter), TLS/deployment hardening, legal/aviation approvals.
 
 ## Verification results
 

@@ -68,11 +68,17 @@ def validate_stream_reference(uri: str, settings: Settings) -> str:
 
 
 def _validate_file(path: str, settings: Settings) -> str:
-    root = Path(settings.fixtures_dir).resolve()
+    """Recorded sources must be video files inside the fixtures or real-samples directory."""
+    roots = [Path(settings.fixtures_dir).resolve(), Path(settings.samples_dir).resolve()]
     candidate = Path(path)
-    if not candidate.is_absolute():
-        candidate = root / candidate
-    resolved = candidate.resolve()
-    if not resolved.is_relative_to(root) or resolved.suffix.lower() not in VIDEO_FILE_EXTENSIONS:
-        raise invalid("Video file is outside the allowed fixtures directory or has an unsupported type.")
-    return resolved.relative_to(root).as_posix()
+    options = []
+    for root in roots:
+        resolved = (candidate if candidate.is_absolute() else root / candidate).resolve()
+        if resolved.is_relative_to(root) and resolved.suffix.lower() in VIDEO_FILE_EXTENSIONS:
+            options.append((root, resolved))
+    for root, resolved in options:
+        if resolved.is_file():
+            return resolved.relative_to(root).as_posix()
+    if options:  # not found anywhere: keep the reference; analysis reports file_not_found
+        return options[0][1].relative_to(options[0][0]).as_posix()
+    raise invalid("Video file is outside the allowed fixtures directory or has an unsupported type.")

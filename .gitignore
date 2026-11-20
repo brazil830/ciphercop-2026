@@ -1,4 +1,4 @@
-﻿.agents/
+.agents/
 node_modules/
 .env
 .env.*
@@ -22,7 +22,9 @@ venv/
 
 backend/data/
 backend/media/
-media/
+/media/*
+!/media/samples/
+models/
 *.db
 *.egg-info/
 .pytest_cache/

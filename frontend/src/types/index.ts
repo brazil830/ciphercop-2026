@@ -105,6 +105,10 @@ export interface TelemetryPoint {
   altitude_m: number | null;
   speed_mps: number | null;
   heading_deg: number | null;
+  position_m?: { east: number | null; north: number | null; up: number | null };
+  climb_rate_mps?: number | null;
+  camera_pitch_deg?: number | null;
+  flight_time_s?: number | null;
   recorded_at: string;
   is_simulated: boolean;
   model_name: string;

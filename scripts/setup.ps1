@@ -8,7 +8,7 @@ if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) {
     if ($LASTEXITCODE -ne 0) { throw "venv creation failed" }
 }
 $py = Join-Path $venv "Scripts\python.exe"
-& $py -m pip install --disable-pip-version-check -q -e "backend[dev]"
+& $py -m pip install --disable-pip-version-check -q -e "backend[dev,ml]"
 if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
 
 $envFile = Join-Path $root ".env"

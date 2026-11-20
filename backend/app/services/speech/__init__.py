@@ -21,7 +21,7 @@ def transcribe_audio(path: Path, settings: Settings) -> TranscriptionResult:
     adapter = get_speech_adapter(settings)
     try:
         duration = audio_duration_seconds(path)
-    except (wave.Error, EOFError, OSError):
+    except (wave.Error, EOFError, OSError, RuntimeError):
         return TranscriptionResult("failed", None, None, None, adapter.model_name, adapter.is_simulated, "corrupted_audio")
     if duration is not None and (duration <= 0 or duration > settings.max_audio_seconds):
         return TranscriptionResult("failed", None, None, duration, adapter.model_name, adapter.is_simulated, "audio_duration_invalid")

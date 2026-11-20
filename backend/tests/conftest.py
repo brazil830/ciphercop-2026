@@ -37,7 +37,8 @@ BASE_ENV = {
     "RATE_LIMIT_ANALYSIS_PER_MIN": "1000",
     "WORKERS_INLINE": "true",  # run pipelines / drone simulation synchronously for deterministic tests
     "DRONE_SIM_STEP_SECONDS": "0",
-    "SPEECH_BACKEND": "mock",
+    "SPEECH_BACKEND": "mock",  # legacy suites; the real-path tests select whisper/yolo explicitly
+    "DENSITY_BACKEND": "fixture",
     "FIXTURES_DIR": str(Path(__file__).resolve().parents[1] / "fixtures"),
 }
 

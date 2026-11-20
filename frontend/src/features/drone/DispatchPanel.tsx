@@ -2,6 +2,7 @@ import { useState } from "react";
 import { api } from "../../api/endpoints";
 import { ErrorBanner, Panel, SimulatedBadge, SimulatedBanner } from "../../components/Common";
 import type { Dispatch, Incident, TelemetryPoint } from "../../types";
+import { Flight3D } from "./Flight3D";
 import { fmtCoord, fmtTime, hasPrecisePin } from "../../utils/format";
 
 const ACTIVE = new Set(["queued", "takeoff", "en_route", "on_station", "returning"]);
@@ -30,6 +31,11 @@ export function TelemetryView({ dispatch, telemetry }: { dispatch: Dispatch; tel
           <dd>
             {last.altitude_m ?? "n/a"} m · {last.speed_mps ?? "n/a"} m/s · {last.heading_deg ?? "n/a"}°
           </dd>
+          <dt>Local position (E / N / up)</dt>
+          <dd>
+            {last.position_m ? `${last.position_m.east} m / ${last.position_m.north} m / ${last.altitude_m} m` : "n/a"}, climb{" "}
+            {last.climb_rate_mps ?? "n/a"} m/s, camera pitch {last.camera_pitch_deg ?? "n/a"} deg
+          </dd>
           <dt>Recorded</dt>
           <dd>
             {fmtTime(last.recorded_at)} ({telemetry.length} simulated points)
@@ -38,6 +44,7 @@ export function TelemetryView({ dispatch, telemetry }: { dispatch: Dispatch; tel
       ) : (
         <p className="muted">No telemetry yet.</p>
       )}
+      <Flight3D telemetry={telemetry} />
     </div>
   );
 }

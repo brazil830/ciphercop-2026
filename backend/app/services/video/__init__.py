@@ -36,6 +36,11 @@ def _network_capture(uri: str, settings: Settings) -> cv2.VideoCapture:
     return cv2.VideoCapture(uri, cv2.CAP_FFMPEG, [cv2.CAP_PROP_OPEN_TIMEOUT_MSEC, ms, cv2.CAP_PROP_READ_TIMEOUT_MSEC, ms])
 
 
+def feed_roots(settings: Settings) -> list[Path]:
+    """Directories a recorded-source reference may point into: fixtures, real samples, and recorded drone feeds."""
+    return [Path(settings.fixtures_dir).resolve(), Path(settings.samples_dir).resolve(), (Path(settings.media_dir) / "drone").resolve()]
+
+
 def _open(storage_ref: str, settings: Settings) -> cv2.VideoCapture:
     ref = (storage_ref or "").strip()
     if not ref:
@@ -51,11 +56,11 @@ def _open(storage_ref: str, settings: Settings) -> cv2.VideoCapture:
         if (parsed.hostname or "").lower() not in settings.allowed_stream_host_list:
             raise FeedUnavailable("host_not_allowlisted")
         return _network_capture(ref, settings)
-    root = Path(settings.fixtures_dir).resolve()
-    path = (root / ref).resolve()
-    if not path.is_relative_to(root) or not path.is_file():
-        raise FeedUnavailable("file_not_found")
-    return cv2.VideoCapture(str(path))
+    for root in feed_roots(settings):
+        path = (root / ref).resolve()
+        if path.is_relative_to(root) and path.is_file():
+            return cv2.VideoCapture(str(path))
+    raise FeedUnavailable("file_not_found")
 
 
 def sample_frames(storage_ref: str, settings: Settings) -> SampledFrames:

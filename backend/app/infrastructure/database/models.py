@@ -218,6 +218,11 @@ class TelemetryPoint(Base):
     altitude_m: Mapped[float | None] = mapped_column(Float, nullable=True)
     speed_mps: Mapped[float | None] = mapped_column(Float, nullable=True)
     heading_deg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    east_m: Mapped[float | None] = mapped_column(Float, nullable=True)  # position relative to the launch point
+    north_m: Mapped[float | None] = mapped_column(Float, nullable=True)
+    climb_rate_mps: Mapped[float | None] = mapped_column(Float, nullable=True)
+    camera_pitch_deg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    flight_time_s: Mapped[float | None] = mapped_column(Float, nullable=True)
     status: Mapped[str] = mapped_column(String(32))
     recorded_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
     is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)

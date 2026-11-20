@@ -6,7 +6,6 @@ from sqlalchemy import func, select
 
 from app.infrastructure.database.models import AuditEvent, Dispatch, Input, Report, ReportShare, TelemetryPoint
 from app.infrastructure.database.session import new_session
-from app.services.drone.simulator import build_route
 from scenario_helpers import confirm, dispatch, register_feed, run_audio, table_count
 
 PHASES = ["takeoff", "en_route", "on_station", "returning", "completed"]
@@ -21,11 +20,6 @@ def audits(db, **filt):
 
 
 # ---- drone simulation ------------------------------------------------------------------------------------------
-
-def test_route_is_deterministic_and_labelled_by_phase():
-    a, b = build_route(13.0827, 80.2707), build_route(13.0827, 80.2707)
-    assert a == b and list(a) == PHASES and a != build_route(13.1, 80.3)
-
 
 def test_p0_08_simulated_mission_created_and_status_updates(api, db):
     inc = api.resolved_incident()
@@ -58,19 +52,8 @@ def test_p0_11_realtime_events_for_status_and_telemetry(api, monkeypatch):
     assert d["dispatch_id"]
 
 
-def test_aerial_feed_associated_and_analysed(api, db):
-    inc = run_audio(api, "crowd_report")
-    confirm(api, inc["id"], "crowd")
-    dispatch(api, inc["id"])
-    feeds = db.scalars(select(Input).where(Input.incident_id == inc["id"], Input.source_type == "drone_feed")).all()
-    assert len(feeds) == 1 and feeds[0].provenance["is_simulated"] is True and feeds[0].storage_ref == "aerial_crowd.avi"
-    est = api.call("GET", f"/incidents/{inc['id']}/density", "operator").json()["estimates"]
-    drone = [e for e in est if e["source"] == "drone_feed"]
-    assert len(drone) == 1 and drone[0]["is_simulated"] is True and drone[0]["model_name"] and drone[0]["density_level"] == "high"
-
-
-def test_missing_aerial_fixture_does_not_fail_mission(api, monkeypatch, tmp_path):
-    monkeypatch.setenv("FIXTURES_DIR", str(tmp_path))
+def test_missing_scene_footage_does_not_fail_mission(api, monkeypatch, tmp_path):
+    monkeypatch.setenv("SAMPLES_DIR", str(tmp_path))
     from app.core.config import get_settings
 
     get_settings.cache_clear()

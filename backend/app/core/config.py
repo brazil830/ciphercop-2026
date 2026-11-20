@@ -5,6 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_SECRET = "dev-only-insecure-secret-key-change-me-0000"
 BACKEND_DIR = Path(__file__).resolve().parents[2]
+REPO_DIR = BACKEND_DIR.parent
 
 
 def _split(value: str) -> list[str]:
@@ -28,10 +29,16 @@ class Settings(BaseSettings):
     auto_migrate: bool = True
     log_level: str = "INFO"
 
-    # Pipelines (FEAT-002). Defaults are deterministic, offline adapters.
-    speech_backend: str = "mock"  # mock | whisper (optional extra [ml])
+    # Pipelines. Defaults are the real models (extra [ml]); "mock"/"fixture" remain selectable for legacy tests only.
+    speech_backend: str = "whisper"  # whisper | mock
     geocoder: str = "fixture"
-    density_backend: str = "fixture"  # fixture | yolo (optional extra [ml])
+    density_backend: str = "yolo"  # yolo | fixture
+    models_dir: str = str(REPO_DIR / "models")  # model weights: whisper <name>.pt, yolo weights file
+    samples_dir: str = str(REPO_DIR / "media" / "samples")  # real sample audio/video/images (see README there)
+    whisper_model: str = "base"
+    yolo_weights: str = "yolov8n.pt"
+    yolo_conf: float = 0.25
+    yolo_imgsz: int = 960
     density_medium_min: int = 10  # count >= this -> medium
     density_high_min: int = 30  # count >= this -> high
     video_sample_every: int = 3  # analyse every Nth frame
@@ -47,7 +54,15 @@ class Settings(BaseSettings):
     service_area_lon: float = 80.2707
     service_area_radius_km: float = 200.0
     workers_inline: bool = False  # tests: run background work synchronously
-    drone_sim_step_seconds: float = 1.0
+    drone_sim_step_seconds: float = 1.0  # wall-clock pause between mission phases (the flight engine itself runs faster than real time)
+    drone_home_lat: float | None = None  # launch point; default 1.5 km south of the service area centre
+    drone_home_lon: float | None = None
+    drone_max_range_m: float = 25000.0  # targets farther than this from home are refused
+    drone_cruise_alt_m: float = 60.0
+    drone_station_alt_m: float = 35.0
+    drone_orbit_radius_m: float = 25.0
+    drone_telemetry_period_s: float = 5.0  # flight-time interval between stored telemetry points
+    drone_scene_video: str = "vtest.avi"  # real footage (in samples_dir) projected onto the ground under the drone camera
     perimeter_radius_m: float = 75.0
 
     demo_operator_password: str = ""
@@ -61,6 +76,12 @@ class Settings(BaseSettings):
     rate_limit_auth_per_min: int = 20
     rate_limit_ingest_per_min: int = 60
     rate_limit_analysis_per_min: int = 30
+
+    @property
+    def drone_home(self) -> tuple[float, float]:
+        lat = self.drone_home_lat if self.drone_home_lat is not None else self.service_area_lat - 1500.0 / 111320.0
+        lon = self.drone_home_lon if self.drone_home_lon is not None else self.service_area_lon
+        return lat, lon
 
     @property
     def cors_origin_list(self) -> list[str]:
