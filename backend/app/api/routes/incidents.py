@@ -135,6 +135,11 @@ def classify_incident(
         raise ApiError("VALIDATION_ERROR", "Operator confirmation is required to set the scenario.", 422)
     previous = incident.scenario
     incident.scenario = body.scenario
+    now = datetime.now(timezone.utc)
+    for o in db.scalars(select(Observation).where(Observation.incident_id == incident.id, Observation.observation_type == "classification",
+                                                  Observation.review_status == "unreviewed")):
+        o.review_status = "accepted" if (o.value or {}).get("proposed_scenario") == body.scenario else "corrected"
+        o.reviewed_by, o.reviewed_at = user.id, now
     rid = request.state.request_id
     write_audit(db, action="incident.classify", result="success", actor=user, target_type="incident", target_id=incident.id,
                 incident_id=incident.id, reason=body.reason, correlation_id=rid,
@@ -161,6 +166,9 @@ def resolve_location(
     incident.location_source = "operator"
     incident.location_confirmed_by = user.id
     incident.location_confirmed_at = datetime.now(timezone.utc)
+    for o in db.scalars(select(Observation).where(Observation.incident_id == incident.id, Observation.observation_type.in_(("location", "location_conflict")),
+                                                  Observation.review_status == "unreviewed")):
+        o.review_status, o.reviewed_by, o.reviewed_at = "corrected", user.id, incident.location_confirmed_at
     rid = request.state.request_id
     write_audit(db, action="incident.location_resolve", result="success", actor=user, target_type="incident", target_id=incident.id,
                 incident_id=incident.id, reason=body.reason, correlation_id=rid,

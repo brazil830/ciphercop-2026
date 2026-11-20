@@ -1,0 +1,152 @@
+{
+  "_note": "Ground truth for the synthetic clips; thresholds low<10<=medium<30<=high mirror the default config.",
+  "frames": [
+    {
+      "file": "crowd.avi",
+      "frame_index": 0,
+      "true_count": 45,
+      "density_band": "high",
+      "synthetic": true
+    },
+    {
+      "file": "crowd.avi",
+      "frame_index": 12,
+      "true_count": 45,
+      "density_band": "high",
+      "synthetic": true
+    },
+    {
+      "file": "crowd.avi",
+      "frame_index": 23,
+      "true_count": 45,
+      "density_band": "high",
+      "synthetic": true
+    },
+    {
+      "file": "protest.avi",
+      "frame_index": 0,
+      "true_count": 24,
+      "density_band": "medium",
+      "synthetic": true
+    },
+    {
+      "file": "protest.avi",
+      "frame_index": 12,
+      "true_count": 24,
+      "density_band": "medium",
+      "synthetic": true
+    },
+    {
+      "file": "protest.avi",
+      "frame_index": 23,
+      "true_count": 24,
+      "density_band": "medium",
+      "synthetic": true
+    },
+    {
+      "file": "crime_scene.avi",
+      "frame_index": 0,
+      "true_count": 6,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "crime_scene.avi",
+      "frame_index": 12,
+      "true_count": 6,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "crime_scene.avi",
+      "frame_index": 23,
+      "true_count": 6,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "empty_scene.avi",
+      "frame_index": 0,
+      "true_count": 0,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "empty_scene.avi",
+      "frame_index": 12,
+      "true_count": 0,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "empty_scene.avi",
+      "frame_index": 23,
+      "true_count": 0,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_crowd.avi",
+      "frame_index": 0,
+      "true_count": 42,
+      "density_band": "high",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_crowd.avi",
+      "frame_index": 12,
+      "true_count": 42,
+      "density_band": "high",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_crowd.avi",
+      "frame_index": 23,
+      "true_count": 42,
+      "density_band": "high",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_protest.avi",
+      "frame_index": 0,
+      "true_count": 22,
+      "density_band": "medium",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_protest.avi",
+      "frame_index": 12,
+      "true_count": 22,
+      "density_band": "medium",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_protest.avi",
+      "frame_index": 23,
+      "true_count": 22,
+      "density_band": "medium",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_crime_scene.avi",
+      "frame_index": 0,
+      "true_count": 6,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_crime_scene.avi",
+      "frame_index": 12,
+      "true_count": 6,
+      "density_band": "low",
+      "synthetic": true
+    },
+    {
+      "file": "aerial_crime_scene.avi",
+      "frame_index": 23,
+      "true_count": 6,
+      "density_band": "low",
+      "synthetic": true
+    }
+  ]
+}

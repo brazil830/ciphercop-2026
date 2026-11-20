@@ -15,6 +15,7 @@ from app.core.errors import ApiError
 from app.core.permissions import APPROVAL_DECIDE, APPROVAL_REQUEST, has_permission, require_permission
 from app.domain.access import get_visible_incident
 from app.domain.constants import FACE_MATCH_ACTION
+from app.domain.scenario_policy import scenario_allows_face_match
 from app.infrastructure.database.models import Approval, FaceMatchJob, User
 from app.infrastructure.database.session import get_db
 from app.schemas.common import iso
@@ -49,7 +50,7 @@ def request_approval(incident_id: str, body: ApprovalRequestBody, request: Reque
                      user: User = Depends(require_permission(APPROVAL_REQUEST)), db: Session = Depends(get_db)):
     _enabled()
     incident = get_visible_incident(db, user, incident_id)
-    if incident.scenario != "crime_scene":
+    if not scenario_allows_face_match(incident.scenario):
         raise _fail(db, request, user, "approval.requested", "SCENARIO_NOT_ELIGIBLE", "Only crime_scene incidents are eligible.", 409, incident.id)
     approval = Approval(incident_id=incident.id, action_type=body.action_type, requested_by=user.id, status="pending",
                         reason=body.reason, expires_at=datetime.now(timezone.utc) + timedelta(minutes=body.ttl_minutes))
@@ -102,7 +103,7 @@ def create_face_match_job(incident_id: str, body: FaceMatchJobCreate, request: R
     _enabled()
     action = "face_match.requested"
     incident = get_visible_incident(db, user, incident_id)
-    if incident.scenario != "crime_scene":
+    if not scenario_allows_face_match(incident.scenario):
         raise _fail(db, request, user, action, "SCENARIO_NOT_ELIGIBLE", "Face matching is limited to crime_scene incidents.", 409, incident.id)
     approval = db.get(Approval, body.approval_id)
     if approval is None or approval.incident_id != incident.id:

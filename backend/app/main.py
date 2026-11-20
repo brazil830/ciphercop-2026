@@ -8,13 +8,16 @@ from fastapi import APIRouter, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import websocket
-from app.api.routes import approvals, audit, auth, dispatches, health, incidents, inputs, reports
+from app.api.routes import analysis, approvals, audit, auth, dispatches, health, incidents, inputs, reports
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestIdMiddleware
 from app.infrastructure.database.seed import seed_demo_users
 from app.infrastructure.database.session import init_engine, new_session
+from app.services.drone import set_runner
+from app.services.drone.simulator import run_simulation
+from app.workers import runner
 
 API_PREFIX = "/api/v1"
 logger = logging.getLogger("app.main")
@@ -55,6 +58,7 @@ def create_app() -> FastAPI:
         openapi_url=f"{API_PREFIX}/openapi.json",
     )
     install_error_handlers(app)
+    set_runner(lambda dispatch_id: runner.submit(run_simulation, dispatch_id))
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(
         CORSMiddleware,
@@ -66,7 +70,7 @@ def create_app() -> FastAPI:
     )
 
     api = APIRouter(prefix=API_PREFIX)
-    for module in (health, auth, incidents, inputs, dispatches, audit, reports):
+    for module in (health, auth, incidents, inputs, dispatches, audit, reports, analysis):
         api.include_router(module.router)
     if settings.face_match_enabled:  # P2: not mounted at all by default
         api.include_router(approvals.router)

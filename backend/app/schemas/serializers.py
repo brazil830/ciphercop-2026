@@ -58,6 +58,7 @@ def dispatch_out(d: m.Dispatch) -> dict:
         "status": d.status,
         "mode": d.mode,
         "is_simulated": d.mode == "simulation",
+        "model_name": "drone-simulator-v1",
         "target": {"latitude": d.target_latitude, "longitude": d.target_longitude},
         "requested_by": d.requested_by,
         "operator_confirmed_at": iso(d.operator_confirmed_at),
@@ -96,4 +97,21 @@ def approval_out(a: m.Approval) -> dict:
         "created_at": iso(a.created_at),
         "decided_at": iso(a.decided_at),
         "expires_at": iso(a.expires_at),
+    }
+
+
+def telemetry_out(t: m.TelemetryPoint) -> dict:
+    return {
+        "id": t.id,
+        "dispatch_id": t.dispatch_id,
+        "status": t.status,
+        "latitude": t.latitude,
+        "longitude": t.longitude,
+        "geometry": {"type": "Point", "coordinates": [t.longitude, t.latitude]},  # GeoJSON [lon, lat]
+        "altitude_m": t.altitude_m,
+        "speed_mps": t.speed_mps,
+        "heading_deg": t.heading_deg,
+        "recorded_at": iso(t.recorded_at),
+        "is_simulated": t.is_simulated,
+        "model_name": "drone-simulator-v1",
     }

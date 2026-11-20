@@ -23,6 +23,7 @@ DRONE_TELEMETRY_UPDATED = "drone.telemetry_updated"
 REPORT_CREATED = "report.created"
 APPROVAL_REQUESTED = "approval.requested"
 APPROVAL_DECIDED = "approval.decided"
+INCIDENT_CLASSIFICATION_PROPOSED = "incident.classification_proposed"
 
 
 def make_event(event_type: str, incident_id: str | None, payload: dict[str, Any] | None = None, correlation_id: str | None = None) -> dict:

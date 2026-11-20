@@ -97,6 +97,9 @@ def test_db_outage_fails_closed(api, db, monkeypatch):
 
 
 def test_cancel(api):
+    from app.services.drone import set_runner
+
+    set_runner(None)  # keep the dispatch queued (the simulator would otherwise finish inline in tests)
     inc = api.resolved_incident()
     d = post(api, "operator", inc["id"]).json()
     assert api.call("POST", f"/dispatches/{d['dispatch_id']}/cancel", "field_officer").status_code == 403

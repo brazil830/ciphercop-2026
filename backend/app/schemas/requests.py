@@ -62,6 +62,7 @@ class ReportInput(Strict):
     transcript: str = Field(min_length=1, max_length=5000)
     reported_at: datetime | None = None
     reported_by: str | None = Field(default=None, max_length=64)  # accepted but ignored: actor comes from the token
+    video_feed_id: str | None = Field(default=None, max_length=36)  # optional registered CCTV feed to analyse
 
 
 class VideoFeedInput(Strict):
@@ -69,12 +70,32 @@ class VideoFeedInput(Strict):
     label: str = Field(min_length=1, max_length=120)
     stream_uri: str = Field(min_length=1, max_length=1024)
     location: Coordinates | None = None
+    location_verified: bool = False  # camera position may be used only when marked verified
 
 
 class PublicTipInput(Strict):
     text: str = Field(min_length=1, max_length=2000)
     reported_at: datetime | None = None
     location_text: str | None = Field(default=None, max_length=500)
+    incident_id: str | None = Field(default=None, max_length=36)  # attach the tip to an existing incident
+
+
+class DensityAnalysisRequest(Strict):
+    input_id: str | None = Field(default=None, max_length=36)  # feed to analyse; default: the incident's associated feed
+    sources: list[Literal["cctv", "cell_tower"]] = Field(default_factory=lambda: ["cctv"], min_length=1, max_length=2)
+    cell_tower_scale: float | None = Field(default=None, ge=0.05, le=5.0)  # demo knob for the simulated cell-tower estimate
+
+
+class TranscriptEntry(Strict):
+    transcript: str = Field(min_length=1, max_length=5000)
+
+
+class ReportCreate(Strict):
+    scenario: Literal["crowd", "protest", "crime_scene"] | None = None
+
+
+class ReportShareBody(Strict):
+    shared_with: list[str] = Field(min_length=1, max_length=20)  # field officer user ids or usernames
 
 
 class ApprovalRequestBody(Strict):

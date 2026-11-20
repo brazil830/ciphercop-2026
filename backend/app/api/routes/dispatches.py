@@ -15,7 +15,9 @@ from app.domain.constants import DISPATCH_TERMINAL
 from app.infrastructure.database.models import Dispatch, IdempotencyKey, Incident, User
 from app.infrastructure.database.session import get_db
 from app.schemas.requests import DispatchCreate
-from app.schemas.serializers import dispatch_out
+from app.schemas.serializers import dispatch_out, telemetry_out
+from app.services.drone.simulator import telemetry_for
+from app.services.ingestion.pipeline import record_dispatch_created
 from app.services.audit import write_audit
 from app.services.drone import start_simulation
 from app.services.geospatial import h3_cell
@@ -79,6 +81,7 @@ def create_dispatch(
     db.add(dispatch)
     db.flush()
     incident.status = "dispatched"
+    record_dispatch_created(db, incident.id, now)
     response = _create_response(dispatch)
     if idempotency_key:
         db.add(IdempotencyKey(key=idempotency_key, user_id=user.id, scope=scope, request_hash=request_hash,
@@ -107,6 +110,15 @@ def get_dispatch(dispatch_id: str, user: User = Depends(require_permission(DISPA
         raise ApiError("RESOURCE_NOT_FOUND", "Dispatch not found.", 404)
     get_visible_incident(db, user, dispatch.incident_id)
     return dispatch_out(dispatch)
+
+
+@router.get("/dispatches/{dispatch_id}/telemetry")
+def get_telemetry(dispatch_id: str, user: User = Depends(require_permission(DISPATCH_VIEW)), db: Session = Depends(get_db)):
+    dispatch = db.get(Dispatch, dispatch_id)
+    if dispatch is None:
+        raise ApiError("RESOURCE_NOT_FOUND", "Dispatch not found.", 404)
+    get_visible_incident(db, user, dispatch.incident_id)
+    return {"dispatch_id": dispatch.id, "is_simulated": True, "telemetry": [telemetry_out(t) for t in telemetry_for(db, dispatch.id)]}
 
 
 @router.post("/dispatches/{dispatch_id}/cancel")

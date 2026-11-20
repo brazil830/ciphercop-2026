@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 os.environ.setdefault("DEMO_MODE", "true")
 
@@ -34,6 +35,10 @@ BASE_ENV = {
     "RATE_LIMIT_AUTH_PER_MIN": "1000",
     "RATE_LIMIT_INGEST_PER_MIN": "1000",
     "RATE_LIMIT_ANALYSIS_PER_MIN": "1000",
+    "WORKERS_INLINE": "true",  # run pipelines / drone simulation synchronously for deterministic tests
+    "DRONE_SIM_STEP_SECONDS": "0",
+    "SPEECH_BACKEND": "mock",
+    "FIXTURES_DIR": str(Path(__file__).resolve().parents[1] / "fixtures"),
 }
 
 
@@ -75,7 +80,6 @@ def build_api(monkeypatch, tmp_path, **env) -> Api:
         monkeypatch.setenv(k, str(v))
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
     monkeypatch.setenv("MEDIA_DIR", str(tmp_path / "media"))
-    monkeypatch.setenv("FIXTURES_DIR", str(tmp_path / "fixtures"))
     get_settings.cache_clear()
     settings = get_settings()
     engine = init_engine(settings.database_url)

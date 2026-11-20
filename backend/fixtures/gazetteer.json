@@ -1,0 +1,61 @@
+{
+  "_note": "Synthetic demo gazetteer. Coordinates are illustrative; not authoritative map data.",
+  "provider": "fixture-gazetteer",
+  "places": [
+    {
+      "name": "Central Bus Stand",
+      "aliases": [
+        "central bus stop"
+      ],
+      "candidates": [
+        {
+          "latitude": 13.0827,
+          "longitude": 80.2707,
+          "label": "Central Bus Stand"
+        }
+      ]
+    },
+    {
+      "name": "Town Hall",
+      "aliases": [],
+      "candidates": [
+        {
+          "latitude": 13.0878,
+          "longitude": 80.2785,
+          "label": "Town Hall"
+        }
+      ]
+    },
+    {
+      "name": "Riverside Park Gate",
+      "aliases": [
+        "riverside park"
+      ],
+      "candidates": [
+        {
+          "latitude": 13.0674,
+          "longitude": 80.2376,
+          "label": "Riverside Park Gate"
+        }
+      ]
+    },
+    {
+      "name": "Market Road",
+      "aliases": [],
+      "candidates": [
+        {
+          "latitude": 13.09,
+          "longitude": 80.26,
+          "label": "Market Road north end",
+          "locality": "north"
+        },
+        {
+          "latitude": 13.03,
+          "longitude": 80.22,
+          "label": "Market Road south end",
+          "locality": "south"
+        }
+      ]
+    }
+  ]
+}

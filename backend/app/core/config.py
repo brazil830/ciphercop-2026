@@ -28,6 +28,28 @@ class Settings(BaseSettings):
     auto_migrate: bool = True
     log_level: str = "INFO"
 
+    # Pipelines (FEAT-002). Defaults are deterministic, offline adapters.
+    speech_backend: str = "mock"  # mock | whisper (optional extra [ml])
+    geocoder: str = "fixture"
+    density_backend: str = "fixture"  # fixture | yolo (optional extra [ml])
+    density_medium_min: int = 10  # count >= this -> medium
+    density_high_min: int = 30  # count >= this -> high
+    video_sample_every: int = 3  # analyse every Nth frame
+    video_max_frames: int = 30
+    density_smoothing_window: int = 5
+    density_max_plausible: int = 5000
+    density_window_seconds: int = 300  # time alignment window for source comparison
+    comparison_close_ratio: float = 0.25
+    feed_proximity_m: float = 1000.0
+    max_audio_seconds: int = 120
+    stream_timeout_ms: int = 3000
+    service_area_lat: float = 13.0827
+    service_area_lon: float = 80.2707
+    service_area_radius_km: float = 200.0
+    workers_inline: bool = False  # tests: run background work synchronously
+    drone_sim_step_seconds: float = 1.0
+    perimeter_radius_m: float = 75.0
+
     demo_operator_password: str = ""
     demo_field_officer_password: str = ""
     demo_supervisor_password: str = ""
