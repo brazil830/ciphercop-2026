@@ -75,4 +75,8 @@ Real drone integration, real Whisper/YOLO model validation, webcam capture, live
 
 ## Verification results
 
-See the "Final verification" section in `.agents/tasks/build-app/features/FEAT-003.json` findings and the commit message.
+Integration verification on a clean setup (Windows, Python 3.12.10, Node 24):
+
+- `scripts/setup.ps1`: succeeded.
+- `scripts/test.ps1`: 174 backend tests passed, 23 frontend tests passed, frontend type check and production build succeeded.
+- `scripts/reset_demo.ps1`, backend started, `backend/.venv/Scripts/python scripts/run_demo.py`: 3/3 scenarios, 0 face matches outside crime scene, 3/3 dispatches audited. Measured input-to-dispatch was about 0.6 s per scenario with fixture adapters (simulated, not representative of real models). `--failure-demo` was not run in this pass.
