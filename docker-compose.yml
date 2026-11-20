@@ -1,0 +1,26 @@
+# Optional PostgreSQL/PostGIS for the demo. The default setup uses SQLite and does not need Docker.
+# Usage (PowerShell):
+#   $env:POSTGRES_PASSWORD = "<choose-a-local-password>"
+#   docker compose up -d db
+#   backend/.venv/Scripts/python -m pip install "psycopg[binary]"
+#   In .env: DATABASE_URL=postgresql+psycopg://ciphercop:<same-password>@localhost:5432/ciphercop
+#   cd backend; ..\backend\.venv\Scripts\python -m alembic upgrade head   (PostGIS extension, geography column and GIST index are applied on PostgreSQL only)
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ciphercop
+      POSTGRES_DB: ciphercop
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in your shell, never commit it}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ciphercop-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ciphercop -d ciphercop"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  ciphercop-pgdata:

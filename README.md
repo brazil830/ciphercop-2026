@@ -57,6 +57,31 @@ The stack is the PRD's proposed stack, not a claim that integrations or model pe
 5. Add protest and crime-scene reporting.
 6. Add P2 facial-recognition workflow only if time, lawful authority, data governance and supervisor approval are established.
 
+## Quick start (Windows PowerShell)
+
+```powershell
+powershell -File scripts/setup.ps1     # venv, backend deps, .env with generated SECRET_KEY, npm install
+powershell -File scripts/dev.ps1       # resets the demo DB, starts backend :8000 and frontend :5173
+backend/.venv/Scripts/python scripts/run_demo.py --failure-demo   # drives the 3 scenarios via the API and prints metrics
+powershell -File scripts/test.ps1      # backend pytest, frontend vitest, frontend build
+```
+
+Open http://localhost:5173 and sign in as `operator`, `field_officer` or `supervisor` (passwords: `DEMO_*_PASSWORD` in `.env`). Submit a fixture from `backend/fixtures/audio` and follow `docs/demo-runbook.md`. API docs: http://localhost:8000/api/v1/docs.
+
+## Layout
+
+- `backend/` FastAPI app (`app/`), Alembic migrations, tests, synthetic fixtures. Default DB is SQLite (`backend/data`); optional PostgreSQL/PostGIS via `docker-compose.yml` (set `POSTGRES_PASSWORD`, `DATABASE_URL`).
+- `frontend/` React + Vite + TypeScript + MapLibre control-room dashboard (`VITE_API_BASE`, optional `VITE_TILE_URL`).
+- `scripts/` setup, test, dev, reset_demo, make_fixtures, run_demo.
+
+## Configuration
+
+Copy `.env.example` to `.env` (setup does this). Key settings: `SECRET_KEY`, `DATABASE_URL`, `CORS_ORIGINS`, `FACE_MATCH_ENABLED` (default false), `H3_RESOLUTION`, `SPEECH_BACKEND`, `GEOCODER`, `DENSITY_BACKEND`, `DEMO_*_PASSWORD`. Never commit `.env`. See `DEMO_CONFIG.md`.
+
+## Limitations
+
+The drone, telemetry, cell-tower data, speech, geocoding and density adapters are simulated, deterministic fixtures and are labelled as such. Real Whisper/YOLO are optional, import-guarded and untested. No face-recognition model exists; the P2 gate is enforced but disabled by default. See `COVERAGE.md` for the full requirement status and `OPEN_QUESTIONS.md` for unresolved PRD decisions.
+
 ## Important scope notes
 
 The source PRD leaves the footage/match-data retention period undecided and asks whether a simulated software prototype is acceptable to the organisers. These are unresolved decisions, not settled requirements. See `docs/requirements.md`.
