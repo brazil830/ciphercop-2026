@@ -1,0 +1,79 @@
+import logging
+import threading
+import time
+import uuid
+from collections import defaultdict, deque
+
+from fastapi import Request
+from starlette.middleware.base import BaseHTTPMiddleware
+
+from app.core.config import get_settings
+from app.core.errors import ApiError
+
+logger = logging.getLogger("app.request")
+
+
+def _valid_uuid(value: str | None) -> str | None:
+    try:
+        return str(uuid.UUID(value)) if value else None
+    except ValueError:
+        return None
+
+
+class RequestIdMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        request_id = _valid_uuid(request.headers.get("x-request-id")) or str(uuid.uuid4())
+        request.state.request_id = request_id
+        start = time.perf_counter()
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        logger.info(
+            "request",
+            extra={
+                "request_id": request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": response.status_code,
+                "duration_ms": round((time.perf_counter() - start) * 1000, 1),
+            },
+        )
+        return response
+
+
+class SlidingWindowLimiter:
+    def __init__(self) -> None:
+        self._hits: dict[str, deque[float]] = defaultdict(deque)
+        self._lock = threading.Lock()
+
+    def reset(self) -> None:
+        with self._lock:
+            self._hits.clear()
+
+    def allow(self, key: str, limit: int, window: float = 60.0) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            q = self._hits[key]
+            while q and now - q[0] > window:
+                q.popleft()
+            if len(q) >= limit:
+                return False
+            q.append(now)
+            return True
+
+
+limiter = SlidingWindowLimiter()
+
+
+def _rate_limit(bucket: str, attr: str):
+    def dep(request: Request) -> None:
+        limit = getattr(get_settings(), attr)
+        client = request.client.host if request.client else "unknown"
+        if not limiter.allow(f"{bucket}:{client}", limit):
+            raise ApiError("VALIDATION_ERROR", "Rate limit exceeded. Try again later.", 429, {"bucket": bucket})
+
+    return dep
+
+
+rate_limit_auth = _rate_limit("auth", "rate_limit_auth_per_min")
+rate_limit_ingest = _rate_limit("ingest", "rate_limit_ingest_per_min")
+rate_limit_analysis = _rate_limit("analysis", "rate_limit_analysis_per_min")
