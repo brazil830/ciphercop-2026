@@ -1,6 +1,7 @@
 import type { ApiErrorShape } from "../types";
 
 export const API_BASE: string = (import.meta.env?.VITE_API_BASE as string | undefined) || "/api/v1";
+const DEFAULT_TIMEOUT_MS = 20000;
 
 /** Error carrying the backend's stable machine-readable code (api-contracts section 13). */
 export class ApiError extends Error {
@@ -52,6 +53,10 @@ export interface RequestOptions {
   form?: FormData;
   query?: Record<string, string | number | undefined | null>;
   idempotencyKey?: string;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  /** Retries apply ONLY to safe idempotent GET/HEAD calls, never mutations. */
+  retries?: number;
 }
 
 export function buildUrl(path: string, query?: RequestOptions["query"]): string {
@@ -63,7 +68,13 @@ export function buildUrl(path: string, query?: RequestOptions["query"]): string 
   return `${API_BASE}${path}${s ? `?${s}` : ""}`;
 }
 
+function isIdempotentMethod(method: string): boolean {
+  const m = method.toUpperCase();
+  return m === "GET" || m === "HEAD";
+}
+
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  const method = (opts.method ?? "GET").toUpperCase();
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
@@ -74,19 +85,50 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(opts.body);
   }
-  let res: Response;
-  try {
-    res = await fetch(buildUrl(path, opts.query), { method: opts.method ?? "GET", headers, body });
-  } catch {
-    throw new ApiError("NETWORK_ERROR", "Backend unreachable.", 0);
+
+  const maxAttempts = isIdempotentMethod(method) ? Math.max(1, (opts.retries ?? 0) + 1) : 1;
+  const url = buildUrl(path, opts.query);
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    const controller = new AbortController();
+    let timedOut = false;
+    const onExternalAbort = () => controller.abort();
+    if (opts.signal) {
+      if (opts.signal.aborted) controller.abort();
+      else opts.signal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+    const timer = timeoutMs > 0 ? setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs) : null;
+
+    let res: Response;
+    try {
+      res = await fetch(url, { method, headers, body, signal: controller.signal });
+    } catch (err) {
+      if (timer) clearTimeout(timer);
+      opts.signal?.removeEventListener("abort", onExternalAbort);
+      if (timedOut) {
+        if (attempt < maxAttempts) continue;
+        throw new ApiError("REQUEST_TIMEOUT", "Request timed out.", 408);
+      }
+      if (err instanceof DOMException && err.name === "AbortError") {
+        throw new ApiError("REQUEST_ABORTED", "Request cancelled.", 0);
+      }
+      if (attempt < maxAttempts) continue;
+      throw new ApiError("NETWORK_ERROR", "Backend unreachable.", 0);
+    }
+    if (timer) clearTimeout(timer);
+    opts.signal?.removeEventListener("abort", onExternalAbort);
+
+    if (!res.ok) {
+      const err = await parseError(res);
+      if (err.code === "UNAUTHENTICATED" && token && path !== "/auth/session") onUnauthenticated?.();
+      if (attempt < maxAttempts && res.status >= 500) continue;
+      throw err;
+    }
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
   }
-  if (!res.ok) {
-    const err = await parseError(res);
-    if (err.code === "UNAUTHENTICATED" && token && path !== "/auth/session") onUnauthenticated?.();
-    throw err;
-  }
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  throw new ApiError("NETWORK_ERROR", "Backend unreachable.", 0);
 }
 
 export function newIdempotencyKey(): string {

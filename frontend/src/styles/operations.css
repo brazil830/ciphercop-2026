@@ -1,0 +1,380 @@
+/* CipherCop Phase 4 — Core Operational Modules (Incidents, Missions, Drone Fleet, Emergency Response) */
+
+.ops-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.ops-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.ops-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.ops-grid-2 > .panel,
+.ops-split > .panel,
+.ops-page > .panel {
+  margin-bottom: 0;
+}
+
+.ops-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+
+.ops-filter-row select {
+  min-width: 132px;
+  max-width: 180px;
+}
+
+.ops-inline-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--s-2);
+  align-items: end;
+}
+
+.ops-wizard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.ops-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--s-2);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.ops-step-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+  color: var(--c-text-3);
+  font-size: var(--t-xs);
+  font-weight: 600;
+}
+
+.ops-step-pill.active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.ops-step-pill.done {
+  border-color: var(--c-ok-border);
+  background: var(--c-ok-soft);
+  color: var(--c-ok);
+}
+
+.ops-step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: currentColor;
+  font-size: 11px;
+  flex: none;
+}
+
+.ops-step-num > span {
+  color: var(--c-surface);
+}
+
+.ops-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--s-2);
+}
+
+.ops-spec-card {
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ops-spec-card span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-3);
+  font-weight: 600;
+}
+
+.ops-spec-card strong {
+  font-size: var(--t-md);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+
+.ops-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.ops-priority-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--c-border);
+  border-left-width: 3px;
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+}
+
+.ops-priority-item.tier-critical {
+  border-left-color: var(--c-critical);
+}
+
+.ops-priority-item.tier-high {
+  border-left-color: var(--c-warn);
+}
+
+.ops-priority-item.tier-elevated {
+  border-left-color: var(--c-info);
+}
+
+.ops-priority-item.tier-monitoring {
+  border-left-color: var(--c-ok);
+}
+
+.ops-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  flex-wrap: wrap;
+}
+
+.ops-meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  font-size: var(--t-xs);
+  color: var(--c-text-2);
+}
+
+.ops-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.ops-check-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.ops-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+  cursor: pointer;
+}
+
+.ops-check-row input[type="checkbox"] {
+  width: auto;
+  min-height: 18px;
+  margin-top: 2px;
+}
+
+.ops-chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ops-chip-btn {
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  padding: 5px 10px;
+  min-height: 30px;
+  border-radius: var(--r-pill);
+}
+
+.ops-chip-btn:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+.ops-chip-btn.active {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+  color: var(--c-accent);
+}
+
+.ops-selectable-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.ops-selectable-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  background: var(--c-surface);
+  text-align: left;
+  width: 100%;
+}
+
+.ops-selectable-row:hover {
+  background: var(--c-surface-hover);
+}
+
+.ops-selectable-row.selected {
+  border-color: var(--c-accent);
+  background: var(--c-accent-soft);
+}
+
+/* Phase 5: Live Operations, Live GIS Map & Evidence Provenance */
+.ops-live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.ops-live-grid > .panel {
+  margin-bottom: 0;
+}
+
+.ops-map-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.ops-map-coordbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+  font-size: var(--t-xs);
+  color: var(--c-text-2);
+}
+
+.ops-layer-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+
+.ops-layer-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ops-layer-toggle input[type="checkbox"] {
+  width: auto;
+  min-height: 16px;
+  margin: 0;
+}
+
+.ops-cluster-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ops-cluster-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+}
+
+.ops-camera-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.ops-mono-pre {
+  margin: 0;
+  padding: var(--s-3);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  overflow-x: auto;
+  max-height: 320px;
+}
+
+@media (max-width: 1080px) {
+  .ops-grid-2,
+  .ops-split,
+  .ops-live-grid {
+    grid-template-columns: 1fr;
+  }
+  .ops-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .ops-stepper {
+    grid-template-columns: 1fr;
+  }
+}

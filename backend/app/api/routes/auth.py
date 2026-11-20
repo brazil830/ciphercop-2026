@@ -4,7 +4,12 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.auth import authenticate_token, create_access_token, get_current_user, verify_password_or_dummy
+from app.core.auth import (
+    create_access_token,
+    get_current_user,
+    verify_password_or_dummy,
+    ws_tickets,
+)
 from app.core.middleware import rate_limit_auth
 from app.infrastructure.database.models import RevokedToken, User
 from app.infrastructure.database.session import get_db
@@ -46,3 +51,9 @@ def logout(request: Request, user: User = Depends(get_current_user), db: Session
 @router.get("/users/me")
 def me(user: User = Depends(get_current_user)):
     return user_out(user)
+
+
+@router.post("/auth/ws-ticket")
+def issue_ws_ticket(user: User = Depends(get_current_user)):
+    ticket, exp = ws_tickets.issue(user.id, ttl_seconds=30)
+    return {"ticket": ticket, "expires_at": iso(exp), "ttl_seconds": 30}

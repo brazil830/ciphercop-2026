@@ -1,0 +1,121 @@
+/* CipherCop Enterprise Design System — Light & Dark Semantic Themes */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces & Canvas */
+  --c-bg: #f1f4f8;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8fafc;
+  --c-surface-hover: #f1f5f9;
+  --c-border: #dce2ea;
+  --c-border-strong: #c0cad6;
+
+  /* Navigation Chrome (Deep Navy Operational Rail) */
+  --c-nav: #0f172a;
+  --c-nav-2: #1e293b;
+  --c-nav-border: rgba(255, 255, 255, 0.09);
+  --c-nav-text: #9fb0c7;
+  --c-nav-muted: #6e8099;
+  --c-nav-active: #ffffff;
+
+  /* Text Hierarchy */
+  --c-text: #111827;
+  --c-text-2: #475569;
+  --c-text-3: #64748b;
+
+  /* Primary & Operational Statuses */
+  --c-accent: #1d6fe0;
+  --c-accent-hover: #155bc0;
+  --c-accent-soft: #e8f0fd;
+
+  --c-ok: #15803d;
+  --c-ok-soft: #dcfce7;
+  --c-ok-border: #86efac;
+
+  --c-warn: #b45309;
+  --c-warn-soft: #fef3c7;
+  --c-warn-border: #fcd34d;
+  --c-warning: var(--c-warn);
+  --c-warning-soft: var(--c-warn-soft);
+
+  --c-critical: #b91c1c;
+  --c-critical-soft: #fee2e2;
+  --c-critical-border: #fca5a5;
+
+  --c-info: #1d6fe0;
+  --c-info-soft: #e8f0fd;
+
+  --c-neutral: #475569;
+  --c-neutral-soft: #e9edf3;
+
+  /* Explicit Simulation Distinction */
+  --c-sim: #854d0e;
+  --c-sim-soft: #fef9c3;
+  --c-sim-border: #eab308;
+
+  /* Shadows */
+  --shadow-1: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-2: 0 4px 12px rgba(15, 23, 42, 0.10);
+  --shadow-3: 0 12px 28px rgba(15, 23, 42, 0.16);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces & Canvas */
+  --c-bg: #0b111d;
+  --c-surface: #131c2c;
+  --c-surface-2: #1a2538;
+  --c-surface-hover: #212e45;
+  --c-border: #27344a;
+  --c-border-strong: #394b69;
+
+  /* Navigation Chrome */
+  --c-nav: #070c16;
+  --c-nav-2: #131d31;
+  --c-nav-border: rgba(255, 255, 255, 0.08);
+  --c-nav-text: #94a3b8;
+  --c-nav-muted: #64748b;
+  --c-nav-active: #f8fafc;
+
+  /* Text Hierarchy */
+  --c-text: #e6edf6;
+  --c-text-2: #9aa8be;
+  --c-text-3: #7a8ba3;
+
+  /* Primary & Operational Statuses */
+  --c-accent: #3b82f6;
+  --c-accent-hover: #2563eb;
+  --c-accent-soft: rgba(59, 130, 246, 0.18);
+
+  --c-ok: #4ade80;
+  --c-ok-soft: rgba(34, 197, 94, 0.16);
+  --c-ok-border: rgba(74, 222, 128, 0.4);
+
+  --c-warn: #fbbf24;
+  --c-warn-soft: rgba(245, 158, 11, 0.16);
+  --c-warn-border: rgba(251, 191, 36, 0.4);
+  --c-warning: var(--c-warn);
+  --c-warning-soft: var(--c-warn-soft);
+
+  --c-critical: #f87171;
+  --c-critical-soft: rgba(239, 68, 68, 0.18);
+  --c-critical-border: rgba(248, 113, 113, 0.4);
+
+  --c-info: #60a5fa;
+  --c-info-soft: rgba(59, 130, 246, 0.18);
+
+  --c-neutral: #9aa8be;
+  --c-neutral-soft: rgba(148, 163, 184, 0.16);
+
+  /* Explicit Simulation Distinction */
+  --c-sim: #fcd34d;
+  --c-sim-soft: rgba(234, 179, 8, 0.16);
+  --c-sim-border: rgba(250, 204, 21, 0.45);
+
+  /* Shadows */
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 16px 36px rgba(0, 0, 0, 0.6);
+}

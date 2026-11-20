@@ -1,0 +1,343 @@
+/* CipherCop Command Center Dashboard Layout & Telemetry Visualizations */
+
+.dash-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.dash-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.dash-range-group {
+  display: inline-flex;
+  align-items: center;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  padding: 2px;
+  gap: 2px;
+}
+
+.dash-range-btn {
+  border: none;
+  background: transparent;
+  color: var(--c-text-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  padding: 4px 10px;
+  min-height: 28px;
+  border-radius: var(--r-1);
+}
+
+.dash-range-btn:hover {
+  background: var(--c-surface-hover);
+  color: var(--c-text);
+}
+
+.dash-range-btn.active {
+  background: var(--c-accent);
+  color: #ffffff;
+}
+
+.dash-freshness {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--t-xs);
+  color: var(--c-text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 8 KPI Summary Cards */
+.dash-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.dash-kpi-grid .stat-card {
+  margin: 0;
+}
+
+/* Main Operational Row: Live Drone Map + Emergency Alerts */
+.dash-grid-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: var(--s-4);
+  align-items: stretch;
+}
+
+.dash-grid-main > .panel,
+.dash-grid-tables > .panel,
+.dash-grid-bottom > .panel {
+  margin-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.dash-map-panel .map {
+  height: 380px;
+}
+
+.dash-telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  margin-top: var(--s-2);
+}
+
+.dash-telemetry-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dash-telemetry-metric span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-3);
+  font-weight: 600;
+}
+
+.dash-telemetry-metric strong {
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-text);
+}
+
+/* Alerts List */
+.dash-alert-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  max-height: 410px;
+  overflow-y: auto;
+}
+
+.dash-alert-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--c-border);
+  border-left-width: 3px;
+  border-radius: var(--r-2);
+  background: var(--c-surface-2);
+}
+
+.dash-alert-item.severity-critical {
+  border-left-color: var(--c-critical);
+}
+
+.dash-alert-item.severity-warn {
+  border-left-color: var(--c-warn);
+}
+
+.dash-alert-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.dash-alert-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  margin-top: 2px;
+}
+
+/* Active Missions & Recent Incident Tables */
+.dash-grid-tables {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+
+/* Bottom Row: Fleet Status, Activity Timeline, Operational Statistics */
+.dash-grid-bottom {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: start;
+}
+
+.dash-timeline-scroll {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.dash-fleet-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.dash-fleet-row {
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  padding: var(--s-2) var(--s-3);
+  background: var(--c-surface-2);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-fleet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.dash-fleet-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+  font-size: var(--t-xs);
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Charts */
+.dash-stats-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.dash-chart-block h4 {
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-3);
+  margin: 0 0 var(--s-2);
+}
+
+.dash-donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  flex-wrap: wrap;
+}
+
+.dash-donut-svg-box {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.dash-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.dash-donut-center strong {
+  font-size: var(--t-xl);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-donut-center span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-text-3);
+}
+
+.dash-chart-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dash-legend-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  font-size: var(--t-xs);
+}
+
+.dash-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.dash-legend-label {
+  flex: 1;
+  color: var(--c-text);
+  text-transform: capitalize;
+}
+
+.dash-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.dash-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dash-bar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  text-transform: capitalize;
+}
+
+@media (max-width: 1240px) {
+  .dash-grid-bottom {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1080px) {
+  .dash-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-grid-main,
+  .dash-grid-tables,
+  .dash-grid-bottom {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .dash-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .dash-map-panel .map {
+    height: 300px;
+  }
+}

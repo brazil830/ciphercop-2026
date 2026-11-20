@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useOptionalTheme } from "../../app/providers/ThemeProvider";
 import type { TelemetryPoint } from "../../types";
 
 export interface View3D {
@@ -33,6 +34,8 @@ const H = 320;
 
 export function Flight3D({ telemetry }: { telemetry: TelemetryPoint[] }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const theme = useOptionalTheme()?.theme ?? "light";
+  const isDark = theme === "dark";
   const [azimuth, setAzimuth] = useState(0.6);
   const [elevation, setElevation] = useState(0.5);
   const [exaggeration, setExaggeration] = useState(5);
@@ -45,12 +48,12 @@ export function Flight3D({ telemetry }: { telemetry: TelemetryPoint[] }) {
     const extent = Math.max(50, ...pts.map((q) => Math.max(Math.abs(q.e), Math.abs(q.n))));
     const view: View3D = { azimuth, elevation, scale: (Math.min(W, H) * 0.42) / extent, width: W, height: H, exaggeration };
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = "#f4f7fb";
+    ctx.fillStyle = isDark ? "#131c2c" : "#f4f7fb";
     ctx.fillRect(0, 0, W, H);
     // ground grid
     const step = extent > 1000 ? 500 : extent > 300 ? 100 : 50;
     const lim = Math.ceil(extent / step) * step;
-    ctx.strokeStyle = "#d5dce6";
+    ctx.strokeStyle = isDark ? "#27344a" : "#d5dce6";
     ctx.lineWidth = 1;
     for (let g = -lim; g <= lim; g += step) {
       for (const [a, b, c, d] of [[g, -lim, g, lim], [-lim, g, lim, g]]) {
@@ -62,12 +65,12 @@ export function Flight3D({ telemetry }: { telemetry: TelemetryPoint[] }) {
       }
     }
     const north = projectPoint(0, lim * 0.15, 0, view), origin = projectPoint(0, 0, 0, view);
-    ctx.fillStyle = "#667385";
+    ctx.fillStyle = isDark ? "#9aa8be" : "#667385";
     ctx.font = "11px sans-serif";
     ctx.fillText("N", north.x + 3, north.y);
     ctx.fillText("launch", origin.x + 4, origin.y + 12);
     // altitude drop lines and the 3D path, one colour per phase
-    ctx.strokeStyle = "#b8c2d0";
+    ctx.strokeStyle = isDark ? "#394b69" : "#b8c2d0";
     pts.forEach((q, i) => {
       if (i % 3 !== 0) return;
       const a = projectPoint(q.e, q.n, q.u, view), b = projectPoint(q.e, q.n, 0, view);
@@ -99,7 +102,7 @@ export function Flight3D({ telemetry }: { telemetry: TelemetryPoint[] }) {
     ctx.moveTo(pos.x, pos.y);
     ctx.lineTo(nose.x, nose.y);
     ctx.stroke();
-  }, [pts, azimuth, elevation, exaggeration]);
+  }, [pts, azimuth, elevation, exaggeration, isDark]);
 
   const onDown = (ev: React.MouseEvent) => { drag.current = { x: ev.clientX, y: ev.clientY }; };
   const onMove = (ev: React.MouseEvent) => {
@@ -111,7 +114,7 @@ export function Flight3D({ telemetry }: { telemetry: TelemetryPoint[] }) {
   if (pts.length === 0) return null;
   return (
     <div data-testid="flight-3d">
-      <canvas ref={ref} width={W} height={H} aria-label="3D flight path" style={{ width: "100%", maxWidth: W, cursor: "grab", border: "1px solid #d5dce6" }}
+      <canvas ref={ref} width={W} height={H} aria-label="3D flight path" style={{ width: "100%", maxWidth: W, cursor: "grab", border: "1px solid var(--c-border)" }}
         onMouseDown={onDown} onMouseMove={onMove} onMouseUp={() => (drag.current = null)} onMouseLeave={() => (drag.current = null)} />
       <div className="row small muted">
         <span>Drag to rotate. Software flight engine track (east/north/up from the launch point).</span>

@@ -13,7 +13,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 
 from app.core import events
-from app.core.auth import authenticate_token
+from app.core.auth import authenticate_token, authenticate_ws_ticket
 from app.core.errors import ApiError
 from app.domain.access import can_view_incident, sees_all_incidents
 from app.infrastructure.database.models import User
@@ -24,12 +24,18 @@ logger = logging.getLogger("app.ws")
 router = APIRouter()
 
 
-def _auth(token: str | None) -> User | None:
-    if not token:
+def _auth(token: str | None, ticket: str | None = None) -> User | None:
+    if not ticket and not token:
         return None
     db = new_session()
     try:
-        user, _ = authenticate_token(db, token)
+        user: User | None = None
+        if ticket:
+            user = authenticate_ws_ticket(db, ticket)
+        elif token:
+            user, _ = authenticate_token(db, token)
+        if user is None:
+            return None
         db.expunge(user)
         return user
     except ApiError:
@@ -66,7 +72,11 @@ class Connection:
 
 @router.websocket("/ws")
 async def ws_endpoint(websocket: WebSocket):
-    user = await run_in_threadpool(_auth, websocket.query_params.get("token"))
+    user = await run_in_threadpool(
+        _auth,
+        websocket.query_params.get("token"),
+        websocket.query_params.get("ticket"),
+    )
     if user is None:
         await websocket.close(code=4401)
         return

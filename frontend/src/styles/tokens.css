@@ -1,0 +1,46 @@
+/* CipherCop Enterprise Design System — Foundation Tokens */
+:root {
+  /* Typography */
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+  --font: var(--font-sans);
+  --mono: var(--font-mono);
+
+  --t-xs: 11px;
+  --t-sm: 12px;
+  --t-md: 13px;
+  --t-base: 14px;
+  --t-lg: 15px;
+  --t-xl: 18px;
+  --t-2xl: 22px;
+
+  /* 4px / 8px Spacing Scale */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 48px;
+
+  /* Restrained Enterprise Radii */
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-3: 6px;
+  --r-pill: 999px;
+
+  /* Z-index Hierarchy */
+  --z-base: 1;
+  --z-sticky: 10;
+  --z-map: 20;
+  --z-nav: 30;
+  --z-dropdown: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+
+  /* Layout Dimensions */
+  --sidebar-w: 248px;
+  --sidebar-collapsed-w: 60px;
+  --topbar-h: 52px;
+}

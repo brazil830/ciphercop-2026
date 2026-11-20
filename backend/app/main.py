@@ -15,7 +15,7 @@ from app.api.routes import analysis, approvals, audit, auth, dispatches, health,
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import RequestIdMiddleware
+from app.core.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
 from app.infrastructure.database.seed import seed_demo_users
 from app.infrastructure.database.session import init_engine, new_session
 from app.services.drone import set_runner
@@ -27,12 +27,30 @@ logger = logging.getLogger("app.main")
 
 
 class SpaFiles(StaticFiles):
-    """StaticFiles that answers non-GET/HEAD requests with 404 (not 405), so unknown API routes keep their 404 envelope."""
+    """StaticFiles that answers non-GET/HEAD requests with 404 (not 405), so unknown API routes keep their 404 envelope,
+    and falls back to index.html for client-side SPA routes."""
+
+    @staticmethod
+    def should_fallback(method: str, path: str) -> bool:
+        if method not in ("GET", "HEAD"):
+            return False
+        norm = path.replace("\\", "/").lstrip("/")
+        if norm == "api" or norm.startswith("api/"):
+            return False
+        return "." not in Path(norm).name
 
     async def get_response(self, path, scope):
         if scope["method"] not in ("GET", "HEAD"):
             raise StarletteHTTPException(status_code=404)
-        return await super().get_response(path, scope)
+        norm = str(path).replace("\\", "/").lstrip("/")
+        if norm == "api" or norm.startswith("api/"):
+            raise StarletteHTTPException(status_code=404)
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as exc:
+            if exc.status_code == 404 and self.should_fallback(scope["method"], str(path)):
+                return await super().get_response("index.html", scope)
+            raise
 
 
 def run_migrations(url: str) -> None:
@@ -71,6 +89,7 @@ def create_app() -> FastAPI:
     )
     install_error_handlers(app)
     set_runner(lambda dispatch_id: runner.submit(run_simulation, dispatch_id))
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(RequestIdMiddleware)
     app.add_middleware(
         CORSMiddleware,

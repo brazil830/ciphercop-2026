@@ -1,5 +1,6 @@
 """People-density models. YoloAdapter (real YOLO person detection) is the default. FixtureDensityModel (bright-blob
 counter on synthetic fixtures, labelled simulated) is only used when DENSITY_BACKEND=fixture is set explicitly."""
+import os
 import statistics
 import threading
 from dataclasses import dataclass
@@ -89,6 +90,7 @@ def _load_yolo(settings: Settings):
         raise ModelUnavailable("yolo_weights_missing")
     with _yolo_lock:
         if str(weights) not in _yolo_models:
+            os.environ.setdefault("YOLO_CONFIG_DIR", str(weights.parent.resolve()))
             try:
                 from ultralytics import YOLO  # type: ignore
             except ImportError as exc:

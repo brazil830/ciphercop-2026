@@ -20,6 +20,40 @@ def _valid_uuid(value: str | None) -> str | None:
         return None
 
 
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        proto = request.headers.get("x-forwarded-proto", "").lower()
+        is_https = request.url.scheme == "https" or proto == "https"
+        for k, v in build_security_headers(request.url.path, is_https=is_https).items():
+            response.headers.setdefault(k, v)
+        return response
+
+
+def build_security_headers(path: str, is_https: bool = False) -> dict[str, str]:
+    headers: dict[str, str] = {
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=(self)",
+    }
+    if not path.startswith("/api/v1/docs") and not path.startswith("/api/v1/redoc"):
+        headers["Content-Security-Policy"] = (
+            "default-src 'self'; "
+            "script-src 'self'; "
+            "style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data: blob: https:; "
+            "connect-src 'self' ws: wss: https:; "
+            "worker-src 'self' blob:; "
+            "frame-ancestors 'none'; "
+            "base-uri 'self'; "
+            "form-action 'self'"
+        )
+    if is_https:
+        headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    return headers
+
+
 class RequestIdMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         request_id = _valid_uuid(request.headers.get("x-request-id")) or str(uuid.uuid4())

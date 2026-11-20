@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { api } from "../../api/endpoints";
 import { ErrorBanner, Panel, SimulatedBadge, Skeleton } from "../../components/Common";
 import { useFetch } from "../../hooks/useFetch";
@@ -6,6 +6,13 @@ import type { IncidentDetail, Observation, Scenario } from "../../types";
 import { fmtConfidence, fmtCoord, LOCATION_LABEL, STAGE_LABEL } from "../../utils/format";
 
 const SCENARIOS: Scenario[] = ["crowd", "protest", "crime_scene"];
+const PATCH_STATUSES = [
+  "processing",
+  "awaiting_review",
+  "ready_for_dispatch",
+  "completed",
+  "cancelled",
+] as const;
 
 export function latest(obs: Observation[], type: string): Observation | undefined {
   return [...obs].filter((o) => o.observation_type === type).sort((a, b) => b.observed_at.localeCompare(a.observed_at))[0];
@@ -17,8 +24,20 @@ interface Candidate {
   label?: string | null;
 }
 
-/** Transcript, extracted fields with confidence, location review (correction form + ambiguous candidate picker), classification review. */
-export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { incident: IncidentDetail; canReview: boolean; onChanged: () => void; refreshKey: number }) {
+/** Transcript, extracted fields with confidence, location review (correction form + ambiguous candidate picker), classification review, and workflow patch. */
+export function ReviewPanel({
+  incident,
+  canReview,
+  canUpdate = false,
+  onChanged,
+  refreshKey,
+}: {
+  incident: IncidentDetail;
+  canReview: boolean;
+  canUpdate?: boolean;
+  onChanged: () => void;
+  refreshKey: number;
+}) {
   const metrics = useFetch(() => api.metrics(incident.id), [incident.id, refreshKey]);
   const first = metrics.data?.inputs[0];
   const input = useFetch(() => (first ? api.input(first.input_id) : Promise.resolve(null)), [first?.input_id, refreshKey]);
@@ -26,7 +45,22 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
   const [lon, setLon] = useState("");
   const [reason, setReason] = useState("");
   const [manual, setManual] = useState("");
+  const [patchStatus, setPatchStatus] = useState("");
+  const [patchLocation, setPatchLocation] = useState(incident.reported_location ?? "");
+  const [patchNotice, setPatchNotice] = useState<string | null>(null);
   const [error, setError] = useState<Error | null>(null);
+
+  // Reset all incident-specific draft inputs when switching incidents (fixes FE-09).
+  useEffect(() => {
+    setLat("");
+    setLon("");
+    setReason("");
+    setManual("");
+    setPatchStatus("");
+    setPatchLocation(incident.reported_location ?? "");
+    setPatchNotice(null);
+    setError(null);
+  }, [incident.id]);
 
   const classification = latest(incident.observations, "classification");
   const location = latest(incident.observations, "location");
@@ -35,10 +69,12 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
   const unresolved = incident.location.resolution_status === "unresolved";
   const failedStages = first ? Object.entries(first.stage_status).filter(([, v]) => v.status === "failed" || v.status === "needs_review") : [];
 
-  const act = async (fn: () => Promise<unknown>) => {
+  const act = async (fn: () => Promise<unknown>, successNote?: string) => {
     setError(null);
+    setPatchNotice(null);
     try {
       await fn();
+      if (successNote) setPatchNotice(successNote);
       onChanged();
     } catch (e) {
       setError(e as Error);
@@ -56,10 +92,33 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
     void act(() => api.resolveLocation(incident.id, la, lo, reason || "Operator-confirmed location"));
   };
 
+  const submitWorkflowPatch = (e: FormEvent) => {
+    e.preventDefault();
+    const locChanged = patchLocation.trim() !== (incident.reported_location ?? "") && patchLocation.trim() !== "";
+    const statusChanged = patchStatus !== "" && patchStatus !== incident.status;
+    if (!locChanged && !statusChanged) {
+      setError(new Error("Select a new status or update reported location text before saving."));
+      return;
+    }
+    void act(
+      () =>
+        api.patchIncident(incident.id, {
+          ...(statusChanged ? { status: patchStatus } : {}),
+          ...(locChanged ? { reported_location_text: patchLocation.trim() } : {}),
+        }),
+      "Incident metadata updated.",
+    );
+  };
+
   return (
     <Panel title="Transcript, extraction and review">
       <ErrorBanner error={error} />
       <ErrorBanner error={metrics.error ?? input.error} onRetry={() => { metrics.reload(); input.reload(); }} />
+      {patchNotice && (
+        <div className="banner banner-ok" role="status">
+          {patchNotice}
+        </div>
+      )}
       {first && first.processing_status !== "succeeded" && (
         <div className="banner banner-warn" role="status" data-testid="stage-failure">
           Processing status: <strong>{first.processing_status}</strong>
@@ -112,7 +171,7 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
             <ul className="candidates">
               {candidates.map((c) => (
                 <li key={`${c.latitude},${c.longitude}`}>
-                  <button onClick={() => act(() => api.resolveLocation(incident.id, c.latitude, c.longitude, `Picked candidate ${c.label ?? ""}`.trim()))}>
+                  <button type="button" onClick={() => act(() => api.resolveLocation(incident.id, c.latitude, c.longitude, `Picked candidate ${c.label ?? ""}`.trim()))}>
                     Use {c.label ?? "candidate"} ({fmtCoord(c.latitude, c.longitude)})
                   </button>
                 </li>
@@ -156,11 +215,42 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
       {canReview && (
         <div className="row">
           {SCENARIOS.map((s) => (
-            <button key={s} className={incident.scenario === s ? "selected" : ""} onClick={() => act(() => api.classify(incident.id, s, "Operator review"))}>
+            <button key={s} type="button" className={incident.scenario === s ? "selected" : ""} onClick={() => act(() => api.classify(incident.id, s, "Operator review"))}>
               Confirm {s.replace("_", " ")}
             </button>
           ))}
         </div>
+      )}
+
+      {canUpdate && (
+        <details>
+          <summary>Incident workflow status</summary>
+          <form onSubmit={submitWorkflowPatch} style={{ marginTop: "var(--s-2)" }}>
+            <label>
+              Update status
+              <select aria-label="Workflow status" value={patchStatus} onChange={(e) => setPatchStatus(e.target.value)}>
+                <option value="">Keep current ({incident.status.replace(/_/g, " ")})</option>
+                {PATCH_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {st.replace(/_/g, " ")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Reported location description
+              <input
+                aria-label="Reported location description"
+                value={patchLocation}
+                onChange={(e) => setPatchLocation(e.target.value)}
+                maxLength={500}
+              />
+            </label>
+            <button type="submit" className="btn-secondary btn-sm">
+              Save incident update
+            </button>
+          </form>
+        </details>
       )}
     </Panel>
   );

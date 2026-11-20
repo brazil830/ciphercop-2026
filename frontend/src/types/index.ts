@@ -1,9 +1,14 @@
-// Shapes mirror docs/api-contracts.md and the FEAT-001/002 backend serialisers.
+// Shapes mirror docs/api-contracts.md and backend/app/schemas/serializers.py.
 
 export type Role = "operator" | "field_officer" | "supervisor" | "admin";
 export type Scenario = "crowd" | "protest" | "crime_scene";
 export type LocationStatus = "unresolved" | "ambiguous" | "resolved" | "operator_confirmed";
 export type DispatchStatus = "queued" | "takeoff" | "en_route" | "on_station" | "returning" | "completed" | "failed" | "cancelled";
+
+export type ThemeMode = "light" | "dark";
+export type ToastTone = "ok" | "warn" | "critical" | "info";
+export type SortDirection = "asc" | "desc";
+export type ModuleAvailability = "live" | "simulated" | "backend_pending" | "hardware_pending" | "disabled";
 
 export interface User {
   id: string;
@@ -20,6 +25,10 @@ export interface LoginResponse {
   user: User;
 }
 
+export interface HealthResponse {
+  status: string;
+}
+
 export interface Incident {
   id: string;
   status: string;
@@ -33,6 +42,7 @@ export interface Incident {
   };
   geometry: { type: "Point"; coordinates: [number, number] } | null; // [lon, lat]
   h3_cell: string | null;
+  created_by?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -89,6 +99,7 @@ export interface Dispatch {
   model_name: string;
   target: { latitude: number; longitude: number };
   requested_by: string;
+  operator_confirmed_at?: string | null;
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
@@ -172,6 +183,9 @@ export interface Approval {
   requested_by: string;
   decided_by: string | null;
   reason: string | null;
+  created_at?: string;
+  decided_at?: string | null;
+  expires_at?: string;
 }
 
 export interface Features {
@@ -191,4 +205,36 @@ export interface WsEvent {
 
 export interface ApiErrorShape {
   error: { code: string; message: string; details?: Record<string, unknown> | null; request_id?: string };
+}
+
+export interface ToastItem {
+  id: string;
+  tone: ToastTone;
+  title: string;
+  message?: string;
+}
+
+export interface NotificationItem {
+  id: string;
+  eventType: string;
+  incidentId: string | null;
+  title: string;
+  detail: string;
+  severity: ToastTone;
+  occurredAt: string;
+  read: boolean;
+}
+
+export interface SortState {
+  key: string;
+  direction: SortDirection;
+}
+
+export interface RoleMetadata {
+  role: Role;
+  label: string;
+  enterpriseMapping: string;
+  description: string;
+  defaultPath: string;
+  scoped: boolean;
 }

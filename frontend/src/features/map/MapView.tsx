@@ -1,9 +1,25 @@
 import maplibregl, { Map as MlMap, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useOptionalTheme } from "../../app/providers/ThemeProvider";
 import { buildMapData, MapInput } from "./mapData";
 
 const TILE_URL = (import.meta.env?.VITE_TILE_URL as string | undefined) || "";
+
+export interface MapLayerVisibility {
+  incidents?: boolean;
+  cameras?: boolean;
+  density?: boolean;
+  route?: boolean;
+  drone?: boolean;
+  perimeter?: boolean;
+}
+
+export interface MapFocusTarget {
+  latitude: number;
+  longitude: number;
+  zoom?: number;
+}
 
 /** Local blank style: works with no network. Raster tiles are added only when VITE_TILE_URL is set. */
 export function blankStyle(): StyleSpecification {
@@ -21,6 +37,15 @@ function tileStyle(url: string): StyleSpecification {
 const SOURCES = ["incidents", "cameras", "density", "route", "drone", "perimeter"] as const;
 const EMPTY = { type: "FeatureCollection" as const, features: [] };
 
+const LAYER_GROUP_IDS: Record<keyof Required<MapLayerVisibility>, string[]> = {
+  incidents: ["incidents-circle"],
+  cameras: ["cameras-circle"],
+  density: ["density-fill"],
+  route: ["route-line"],
+  drone: ["drone-circle", "drone-label"],
+  perimeter: ["perimeter-fill", "perimeter-line"],
+};
+
 function addLayers(map: MlMap) {
   SOURCES.forEach((s) => map.addSource(s, { type: "geojson", data: EMPTY }));
   map.addLayer({ id: "density-fill", type: "fill", source: "density", paint: { "fill-color": ["match", ["get", "level"], "high", "#d64545", "medium", "#e8a33d", "low", "#4aa56b", "#8892a0"], "fill-opacity": 0.35 } });
@@ -33,14 +58,28 @@ function addLayers(map: MlMap) {
   map.addLayer({ id: "drone-label", type: "symbol", source: "drone", layout: { "text-field": "SIMULATED DRONE", "text-size": 11, "text-offset": [0, 1.4] }, paint: { "text-color": "#1f4fb8" } });
 }
 
-export function MapView(props: MapInput & { onSelect?: (id: string) => void }) {
+export function MapView(
+  props: MapInput & {
+    onSelect?: (id: string) => void;
+    layers?: MapLayerVisibility;
+    focusTarget?: MapFocusTarget | null;
+    onCursorMove?: (coords: { latitude: number; longitude: number } | null) => void;
+    height?: number | string;
+  },
+) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
+  const theme = useOptionalTheme()?.theme ?? "light";
   const [ready, setReady] = useState(false);
   const [offline, setOffline] = useState(!TILE_URL);
-  const data = useMemo(() => buildMapData(props), [props.incidents, props.selected, props.cameras, props.estimates, props.telemetry, props.perimeters]);
-  const onSelect = useRef(props.onSelect);
-  onSelect.current = props.onSelect;
+  const data = useMemo(
+    () => buildMapData(props),
+    [props.incidents, props.selected, props.cameras, props.estimates, props.telemetry, props.perimeters],
+  );
+  const onSelectRef = useRef(props.onSelect);
+  onSelectRef.current = props.onSelect;
+  const onCursorMoveRef = useRef(props.onCursorMove);
+  onCursorMoveRef.current = props.onCursorMove;
 
   useEffect(() => {
     if (!el.current) return;
@@ -56,7 +95,13 @@ export function MapView(props: MapInput & { onSelect?: (id: string) => void }) {
       addLayers(map);
       map.on("click", "incidents-circle", (e) => {
         const id = e.features?.[0]?.properties?.id;
-        if (id) onSelect.current?.(id as string);
+        if (id) onSelectRef.current?.(id as string);
+      });
+      map.on("mousemove", (e) => {
+        onCursorMoveRef.current?.({ latitude: e.lngLat.lat, longitude: e.lngLat.lng });
+      });
+      map.on("mouseout", () => {
+        onCursorMoveRef.current?.(null);
       });
       setReady(true);
     });
@@ -86,6 +131,36 @@ export function MapView(props: MapInput & { onSelect?: (id: string) => void }) {
   }, [data, ready]);
 
   useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    if (map.getLayer("bg")) {
+      map.setPaintProperty("bg", "background-color", theme === "dark" ? "#0f172a" : "#e6ebf1");
+    }
+  }, [theme, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const vis = props.layers;
+    (Object.keys(LAYER_GROUP_IDS) as (keyof MapLayerVisibility)[]).forEach((key) => {
+      const visible = vis?.[key] ?? true;
+      for (const layerId of LAYER_GROUP_IDS[key]) {
+        if (map.getLayer(layerId)) {
+          map.setLayoutProperty(layerId, "visibility", visible ? "visible" : "none");
+        }
+      }
+    });
+  }, [
+    ready,
+    props.layers?.incidents,
+    props.layers?.cameras,
+    props.layers?.density,
+    props.layers?.route,
+    props.layers?.drone,
+    props.layers?.perimeter,
+  ]);
+
+  useEffect(() => {
     const sel = props.selected;
     const map = mapRef.current;
     if (map && ready && sel && sel.location.latitude !== null && sel.location.longitude !== null && sel.geometry) {
@@ -93,9 +168,22 @@ export function MapView(props: MapInput & { onSelect?: (id: string) => void }) {
     }
   }, [props.selected?.id, props.selected?.geometry?.coordinates?.join(","), ready]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    const target = props.focusTarget;
+    if (map && ready && target) {
+      map.easeTo({ center: [target.longitude, target.latitude], zoom: target.zoom ?? 15 });
+    }
+  }, [props.focusTarget?.latitude, props.focusTarget?.longitude, props.focusTarget?.zoom, ready]);
+
   return (
     <div className="map-wrap">
-      <div ref={el} className="map" data-testid="map" />
+      <div
+        ref={el}
+        className="map"
+        data-testid="map"
+        style={props.height !== undefined ? { height: props.height } : undefined}
+      />
       <div className="map-legend">
         {offline && <span>Offline/local base map. </span>}
         Red pin: resolved incident · black: demo camera · coloured hex: density cell · blue line/dot: SIMULATED drone · purple dashed: suggested perimeter (for officer review). Unresolved incidents are not pinned.

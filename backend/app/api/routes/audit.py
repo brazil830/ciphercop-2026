@@ -20,6 +20,13 @@ def _audit_user(request: Request, user: User = Depends(get_current_user), db: Se
     return user
 
 
+def _apply_audit_scope(q, user: User):
+    if not has_permission(user, AUDIT_VIEW_ALL):  # limited: own actions and incidents the user created
+        own_incidents = select(Incident.id).where(Incident.created_by == user.id)
+        q = q.where(or_(AuditEvent.actor_user_id == user.id, AuditEvent.incident_id.in_(own_incidents)))
+    return q
+
+
 def _page(db: Session, q, limit: int, offset: int) -> dict:
     total = db.scalar(select(func.count()).select_from(q.subquery()))
     rows = db.scalars(q.order_by(AuditEvent.created_at.desc()).limit(limit).offset(offset)).all()
@@ -38,10 +45,7 @@ def search_audit(
 ):
     if result is not None and result not in AUDIT_RESULTS:
         raise ApiError("VALIDATION_ERROR", "Invalid result filter.", 422, {"allowed": list(AUDIT_RESULTS)})
-    q = select(AuditEvent)
-    if not has_permission(user, AUDIT_VIEW_ALL):  # limited: own actions and incidents the user created
-        own_incidents = select(Incident.id).where(Incident.created_by == user.id)
-        q = q.where(or_(AuditEvent.actor_user_id == user.id, AuditEvent.incident_id.in_(own_incidents)))
+    q = _apply_audit_scope(select(AuditEvent), user)
     if incident_id:
         q = q.where(AuditEvent.incident_id == incident_id)
     if action:
@@ -60,4 +64,5 @@ def incident_audit(
     db: Session = Depends(get_db),
 ):
     incident = get_visible_incident(db, user, incident_id)
-    return _page(db, select(AuditEvent).where(AuditEvent.incident_id == incident.id), limit, offset)
+    q = _apply_audit_scope(select(AuditEvent).where(AuditEvent.incident_id == incident.id), user)
+    return _page(db, q, limit, offset)
