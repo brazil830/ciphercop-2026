@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/endpoints";
-import { ErrorBanner, Panel } from "../../components/Common";
+import { ErrorBanner, Panel, Skeleton } from "../../components/Common";
 import { useFetch } from "../../hooks/useFetch";
 import type { AuditEvent, User } from "../../types";
 import { fmtTime } from "../../utils/format";
@@ -51,20 +51,42 @@ export function AuditList({ events, filters, onFilters }: { events: AuditEvent[]
         <input aria-label="Filter from" type="datetime-local" value={filters.from} onChange={set("from")} />
         <input aria-label="Filter to" type="datetime-local" value={filters.to} onChange={set("to")} />
       </div>
-      <ol className="timeline" data-testid="audit-list">
-        {shown.map((e) => (
-          <li key={e.id}>
-            <strong>{e.action}</strong> <span className={`chip chip-${e.result}`}>{e.result}</span>
-            <div className="muted small">
-              {fmtTime(e.created_at)} · actor {e.actor_user_id ? e.actor_user_id.slice(0, 8) : "system"}
-              {e.target_type ? ` · ${e.target_type} ${e.target_id?.slice(0, 8) ?? ""}` : ""}
-              {e.reason ? ` · ${e.reason}` : ""}
-            </div>
-          </li>
-        ))}
-        {shown.length === 0 && <li className="muted">No audit events match.</li>}
-      </ol>
-    </>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Action</th>
+              <th>Result</th>
+              <th>Actor</th>
+              <th>Target</th>
+            </tr>
+          </thead>
+          <tbody data-testid="audit-list">
+            {shown.map((e) => (
+              <tr key={e.id}>
+                <td className="num">{fmtTime(e.created_at)}</td>
+                <td>
+                  <strong>{e.action}</strong>
+                  {e.reason && <div className="muted small">{e.reason}</div>}
+                </td>
+                <td>
+                  <span className={`chip chip-${e.result}`}>{e.result}</span>
+                </td>
+                <td className="mono">{e.actor_user_id ? e.actor_user_id.slice(0, 8) : "system"}</td>
+                <td>{e.target_type ? `${e.target_type} ${e.target_id?.slice(0, 8) ?? ""}` : "-"}</td>
+              </tr>
+            ))}
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={5} className="empty-cell">
+                  No audit events match.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>    </>
   );
 }
 
@@ -81,7 +103,8 @@ export function AuditPanel({ incidentId, user, refreshKey }: { incidentId: strin
   }
   return (
     <Panel title="Audit timeline">
-      <ErrorBanner error={data.error} />
+      <ErrorBanner error={data.error} onRetry={data.reload} />
+      {data.loading && !data.data && <Skeleton lines={4} />}
       <AuditList events={data.data?.items ?? []} filters={filters} onFilters={setFilters} />
     </Panel>
   );

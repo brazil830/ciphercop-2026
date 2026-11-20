@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { api } from "../api/endpoints";
-import { ErrorBanner, SimulatedBadge } from "../components/Common";
+import { EmptyState, ErrorBanner, SimulatedBadge } from "../components/Common";
+import { Icon, IconName } from "../components/Icon";
 import { DensityPanel } from "../features/density/DensityPanel";
 import { DispatchPanel } from "../features/drone/DispatchPanel";
 import { ApprovalPanel } from "../features/approvals/ApprovalPanel";
@@ -18,6 +19,10 @@ import { AuthProvider, can, useAuth } from "./AuthContext";
 import { LoginScreen } from "./LoginScreen";
 
 export type NavItem = "control_room" | "shared_reports";
+const NAV_META: Record<NavItem, { label: string; icon: IconName }> = {
+  control_room: { label: "Control room", icon: "control" },
+  shared_reports: { label: "Shared reports", icon: "reports" },
+};
 
 /** Role-aware navigation. Field officers only get the shared-reports view; the backend enforces the same scope. */
 export function navForRole(user: User): NavItem[] {
@@ -56,21 +61,52 @@ function Dashboard({ user }: { user: User }) {
   const mapCameras = cameras.map((c) => ({ id: c.id, label: c.label, latitude: c.latitude, longitude: c.longitude }));
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <strong>CipherCop Control Room</strong>
-        <SimulatedBadge label="DEMO ENVIRONMENT" />
-        <span className="spacer" />
-        <span className={`chip chip-${wsState === "open" ? "ok" : "warn"}`} data-testid="ws-state">
-          live updates: {wsState}
-        </span>
-        <span>
-          {user.display_name} ({user.role.replace("_", " ")})
-        </span>
-        <button onClick={logout}>Sign out</button>
-      </header>
-      <ErrorBanner error={list.error} />
-      <div className="layout">
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">
+            <Icon name="shield" size={16} />
+          </span>
+          <span className="brand-text">CipherCop</span>
+        </div>
+        <nav className="nav" aria-label="Primary">
+          {navForRole(user).map((item) => (
+            <span key={item} className="nav-item" aria-current="page" title={NAV_META[item].label}>
+              <Icon name={NAV_META[item].icon} />
+              <span className="nav-label">{NAV_META[item].label}</span>
+            </span>
+          ))}
+        </nav>
+        <div className="sidebar-foot">Simulated data only</div>
+      </aside>
+      <div className="main">
+        <header className="topbar">
+          <span className="topbar-title">{controlRoom ? "Control room" : "Shared reports"}</span>
+          <SimulatedBadge label="DEMO ENVIRONMENT" />
+          <span className="spacer" />
+          <span className={`conn conn-${wsState === "open" ? "ok" : "warn"}`}>
+            <span className={`dot dot-${wsState === "open" ? "ok" : "warn"}`} aria-hidden="true" />
+            <span>{wsState === "open" ? "Live" : "Reconnecting"}</span>
+            <span className="muted small" data-testid="ws-state">
+              {wsState}
+            </span>
+          </span>
+          <div className="user-menu">
+            <span className="avatar" aria-hidden="true">
+              {user.display_name.slice(0, 1).toUpperCase()}
+            </span>
+            <div>
+              <div className="user-name">{user.display_name}</div>
+              <div className="user-role">{user.role.replace("_", " ")}</div>
+            </div>
+            <button className="btn-secondary btn-sm" onClick={logout}>
+              Sign out
+            </button>
+          </div>
+        </header>
+        <div className="workspace">
+      <ErrorBanner error={list.error} onRetry={list.reload} />
+      <div className={controlRoom ? "layout" : "layout no-center"}>
         <aside className="left">
           {can(user, "input.submit") && (
             <NewInput
@@ -81,7 +117,7 @@ function Dashboard({ user }: { user: User }) {
               onCamera={(c) => setCameras((cs) => (cs.some((x) => x.id === c.id) ? cs : [...cs, c]))}
             />
           )}
-          <IncidentQueue incidents={incidents} selectedId={selectedId} onSelect={setSelectedId} />
+          <IncidentQueue incidents={incidents} selectedId={selectedId} onSelect={setSelectedId} loading={list.loading && !list.data} />
         </aside>
         {controlRoom && (
           <main className="center">
@@ -90,7 +126,7 @@ function Dashboard({ user }: { user: User }) {
           </main>
         )}
         <aside className="right">
-          {!selected && <p className="muted">Select an incident.</p>}
+          {!selected && <EmptyState icon="inbox" title="No incident selected" hint="Choose an incident from the queue to see review, density, dispatch and reports." />}
           {selected && controlRoom && (
             <>
               <ReviewPanel incident={selected} canReview={can(user, "incident.classify")} onChanged={bump} refreshKey={refreshKey} />
@@ -104,6 +140,8 @@ function Dashboard({ user }: { user: User }) {
           {selected && controlRoom && <ApprovalPanel incident={selected} features={features} user={user} />}
           {selected && controlRoom && <AuditPanel incidentId={selected.id} user={user} refreshKey={refreshKey} />}
         </aside>
+      </div>
+        </div>
       </div>
     </div>
   );

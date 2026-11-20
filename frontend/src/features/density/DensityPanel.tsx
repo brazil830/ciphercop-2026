@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/endpoints";
-import { ErrorBanner, Panel, SimulatedBadge } from "../../components/Common";
+import { EmptyState, ErrorBanner, Panel, SimulatedBadge, Skeleton } from "../../components/Common";
 import type { ComparisonStatus, DensityEstimate, DensityResponse } from "../../types";
 import { fmtConfidence, fmtTime } from "../../utils/format";
 
@@ -43,13 +43,13 @@ export function DensityView({ density }: { density: DensityResponse }) {
           {s.reason ? `: ${s.reason}` : ""}). No estimate was produced from this source.
         </div>
       ))}
-      {latestBySource.size === 0 && <p className="muted">No density estimate yet.</p>}
+      {latestBySource.size === 0 && <EmptyState icon="search" title="No density estimate yet" hint="Run a CCTV analysis to produce one." />}
       <div className="estimates">
         {[...latestBySource.values()].map((e) => (
           <EstimateCard key={e.id} e={e} />
         ))}
       </div>
-      <p data-testid="comparison-status">
+      <p data-testid="comparison-status" className="small">
         Comparison: <strong>{density.comparison_status ? density.comparison_status.replace(/_/g, " ") : "none"}</strong>
         {density.comparison_status ? ` - ${COMPARISON_TEXT[density.comparison_status]}` : ""}
       </p>
@@ -76,7 +76,7 @@ export function DensityPanel({ incidentId, density, canRun, onChanged }: { incid
   return (
     <Panel title="Density">
       <ErrorBanner error={error} />
-      {density && <DensityView density={density} />}
+      {density ? <DensityView density={density} /> : <Skeleton lines={3} />}
       {canRun && (
         <div className="row">
           <button onClick={() => run(["cctv"])}>Run CCTV analysis</button>

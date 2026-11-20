@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/endpoints";
-import { ErrorBanner, Panel, SimulatedBadge, SimulatedBanner } from "../../components/Common";
+import { EmptyState, ErrorBanner, Panel, SimulatedBadge, SimulatedBanner } from "../../components/Common";
 import type { Dispatch, Incident, TelemetryPoint } from "../../types";
 import { Flight3D } from "./Flight3D";
 import { fmtCoord, fmtTime, hasPrecisePin } from "../../utils/format";
@@ -42,7 +42,7 @@ export function TelemetryView({ dispatch, telemetry }: { dispatch: Dispatch; tel
           </dd>
         </dl>
       ) : (
-        <p className="muted">No telemetry yet.</p>
+        <EmptyState icon="refresh" title="No telemetry yet" hint="Position data appears once the mission starts." />
       )}
       <Flight3D telemetry={telemetry} />
     </div>
@@ -87,10 +87,10 @@ export function DispatchPanel({
       <ErrorBanner error={error} />
       <SimulatedBanner>Drone missions, route and telemetry are simulated. No physical aircraft is controlled.</SimulatedBanner>
       <div className="row">
-        <button disabled={disabledReason !== null || !!active} onClick={() => setConfirming(true)} title={disabledReason ?? undefined}>
+        <button className="btn-primary" disabled={disabledReason !== null || !!active} onClick={() => setConfirming(true)} title={disabledReason ?? undefined}>
           Dispatch simulated drone
         </button>
-        {active && canDispatch && <button onClick={cancel}>Cancel mission</button>}
+        {active && canDispatch && <button className="btn-danger" onClick={cancel}>Cancel mission</button>}
       </div>
       {disabledReason && <p className="muted small" data-testid="dispatch-disabled-reason">{disabledReason}</p>}
       {confirming && (
@@ -99,14 +99,14 @@ export function DispatchPanel({
             Confirm a <strong>simulated</strong> drone dispatch to {fmtCoord(incident.location.latitude, incident.location.longitude)}? You are initiating this as a human operator.
           </p>
           <div className="row">
-            <button onClick={confirm} disabled={busy}>
+            <button className="btn-primary" onClick={confirm} disabled={busy}>
               Confirm dispatch
             </button>
-            <button onClick={() => setConfirming(false)}>Back</button>
+            <button className="btn-secondary" onClick={() => setConfirming(false)}>Back</button>
           </div>
         </div>
       )}
-      {current ? <TelemetryView dispatch={current} telemetry={telemetry} /> : <p className="muted">No mission dispatched.</p>}
+      {current ? <TelemetryView dispatch={current} telemetry={telemetry} /> : <EmptyState icon="control" title="No mission dispatched" hint="Dispatch a simulated drone once the location and scenario are confirmed." />}
     </Panel>
   );
 }

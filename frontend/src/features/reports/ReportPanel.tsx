@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { api } from "../../api/endpoints";
-import { ErrorBanner, Panel } from "../../components/Common";
+import { EmptyState, ErrorBanner, Panel } from "../../components/Common";
 import type { Report } from "../../types";
 import { fmtTime } from "../../utils/format";
 
@@ -60,9 +60,17 @@ export function ReportPanel({ incidentId, reports, canCreate, canShare, canView,
         <button onClick={() => run(() => api.createReport(incidentId))}>Retry report generation</button>
       )}
       {note && <p className="banner banner-ok">{note}</p>}
-      {canCreate && <button onClick={() => run(() => api.createReport(incidentId))}>Generate report</button>}
+      {canCreate && (
+        <div className="row">
+          <button className="btn-primary" onClick={() => run(() => api.createReport(incidentId))}>
+            Generate report
+          </button>
+        </div>
+      )}
       {!canView && <p className="muted">Your role cannot view reports.</p>}
-      {canView && reports.length === 0 && <p className="muted">No report available{canCreate ? "" : " (only reports shared with you are listed)"}.</p>}
+      {canView && reports.length === 0 && (
+        <EmptyState icon="reports" title="No report available" hint={canCreate ? "Generate a report from the confirmed evidence." : "Only reports shared with you are listed."} />
+      )}
       {latest && <ReportView report={latest} />}
       {latest && canShare && (
         <div className="row">

@@ -113,7 +113,7 @@ describe("audit filter", () => {
   it("renders only matching events", () => {
     const onFilters = vi.fn();
     render(<AuditList events={events} filters={{ ...EMPTY_FILTERS, result: "denied" }} onFilters={onFilters} />);
-    expect(screen.getByTestId("audit-list").querySelectorAll("li")).toHaveLength(1);
+    expect(screen.getByTestId("audit-list").querySelectorAll("tr")).toHaveLength(1);
     fireEvent.change(screen.getByLabelText("Filter action"), { target: { value: "x" } });
     expect(onFilters).toHaveBeenCalled();
   });

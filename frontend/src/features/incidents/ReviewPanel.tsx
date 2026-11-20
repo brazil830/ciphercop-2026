@@ -1,6 +1,6 @@
 import { FormEvent, useState } from "react";
 import { api } from "../../api/endpoints";
-import { ErrorBanner, Panel, SimulatedBadge } from "../../components/Common";
+import { ErrorBanner, Panel, SimulatedBadge, Skeleton } from "../../components/Common";
 import { useFetch } from "../../hooks/useFetch";
 import type { IncidentDetail, Observation, Scenario } from "../../types";
 import { fmtConfidence, fmtCoord, LOCATION_LABEL, STAGE_LABEL } from "../../utils/format";
@@ -59,6 +59,7 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
   return (
     <Panel title="Transcript, extraction and review">
       <ErrorBanner error={error} />
+      <ErrorBanner error={metrics.error ?? input.error} onRetry={() => { metrics.reload(); input.reload(); }} />
       {first && first.processing_status !== "succeeded" && (
         <div className="banner banner-warn" role="status" data-testid="stage-failure">
           Processing status: <strong>{first.processing_status}</strong>
@@ -75,7 +76,11 @@ export function ReviewPanel({ incident, canReview, onChanged, refreshKey }: { in
         </div>
       )}
       <h4>Transcript</h4>
-      <p className="transcript">{input.data?.transcript || <span className="muted">No transcript available.</span>}</p>
+      {metrics.loading && !metrics.data ? (
+        <Skeleton lines={2} />
+      ) : (
+        <p className="transcript">{input.data?.transcript || <span className="muted">No transcript available.</span>}</p>
+      )}
       {location?.is_simulated && <SimulatedBadge label="FIXTURE SPEECH/GEOCODER" />}
 
       <h4>Extracted fields</h4>

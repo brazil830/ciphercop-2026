@@ -1,6 +1,6 @@
 import type { Observation } from "../../types";
 import { fmtConfidence, fmtTime } from "../../utils/format";
-import { Panel, SimulatedBadge } from "../../components/Common";
+import { EmptyState, Panel, SimulatedBadge } from "../../components/Common";
 
 const PRIORITY: Record<string, number> = { walkie_talkie: 1, cctv: 2, drone_feed: 2, public_info: 3, cell_tower: 3 };
 
@@ -24,7 +24,7 @@ export function EvidenceTimeline({ observations }: { observations: Observation[]
   const sorted = [...observations].sort((a, b) => a.observed_at.localeCompare(b.observed_at));
   return (
     <Panel title="Source evidence timeline">
-      {sorted.length === 0 && <p className="muted">No evidence recorded.</p>}
+      {sorted.length === 0 && <EmptyState title="No evidence recorded" hint="Observations from radio, CCTV and drone sources appear here." />}
       <ol className="timeline">
         {sorted.map((o) => (
           <li key={o.id}>
