@@ -80,7 +80,7 @@ Copy `.env.example` to `.env` (setup does this). Key settings: `SECRET_KEY`, `DA
 
 ## Limitations
 
-The drone, telemetry, cell-tower data, speech, geocoding and density adapters are simulated, deterministic fixtures and are labelled as such. Real Whisper/YOLO are optional, import-guarded and untested. No face-recognition model exists; the P2 gate is enforced but disabled by default. See `COVERAGE.md` for the full requirement status and `OPEN_QUESTIONS.md` for unresolved PRD decisions.
+Speech (Whisper) and density/person detection (YOLO) run real models by default (backend `[ml]` extra, weights via `scripts/fetch_models.py`), tested against real media in `media/samples`. The drone dispatch is a software simulation shown in a 3D flight view, and the cell-tower density is simulated; both are labelled as such, and geocoding uses a local gazetteer. `SPEECH_BACKEND=mock` and `DENSITY_BACKEND=fixture` remain as explicit legacy opt-ins. No face-recognition model exists; the P2 gate is enforced but disabled by default. See `COVERAGE.md` for the full requirement status and `OPEN_QUESTIONS.md` for unresolved PRD decisions.
 
 ## Important scope notes
 
