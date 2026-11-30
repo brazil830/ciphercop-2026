@@ -95,6 +95,10 @@ export function EvidenceManagementPage() {
     () => (activeIncidentId && canViewReports ? api.reports(activeIncidentId) : Promise.resolve(null)),
     [activeIncidentId, canViewReports, refreshTick],
   );
+  const integrityFetch = useFetch(
+    () => (activeIncidentId ? api.evidenceIntegrity(activeIncidentId) : Promise.resolve(null)),
+    [activeIncidentId, refreshTick],
+  );
 
   const inputIdsKey = useMemo(
     () =>
@@ -243,7 +247,6 @@ export function EvidenceManagementPage() {
         badge={
           <div className="row" style={{ margin: 0 }}>
             <AvailabilityBadge availability="live" />
-            <AvailabilityBadge availability="backend_pending" />
           </div>
         }
         actions={
@@ -435,13 +438,41 @@ export function EvidenceManagementPage() {
           {tab === "integrity" && (
             <Panel
               title="Binary Media Streaming, Hashing & Chain-of-Custody Exports"
-              badge={<AvailabilityBadge availability="backend_pending" />}
+              badge={<AvailabilityBadge availability={integrityFetch.data ? "live" : "backend_pending"} />}
             >
-              <EmptyState
-                icon="shield"
-                title="Backend integration pending"
-                hint="Authenticated audio/video media streaming endpoints, cryptographic SHA-256 checksum verification UI, and signed PDF/ZIP evidence bundle exports require dedicated backend APIs. Fake media galleries and synthetic file hashes are intentionally omitted."
-              />
+              {!integrityFetch.data ? (
+                <EmptyState
+                  icon="shield"
+                  title="Backend integration pending"
+                  hint="Authenticated audio/video media streaming endpoints, cryptographic SHA-256 checksum verification UI, and signed PDF/ZIP evidence bundle exports require dedicated backend APIs. Fake media galleries and synthetic file hashes are intentionally omitted."
+                />
+              ) : (
+                <div data-testid="evidence-integrity-ledger">
+                  <div className="banner banner-ok" role="status">
+                    Cryptographic Chain Status: <strong>{integrityFetch.data.chain_status.toUpperCase()}</strong> · Head Digest:{" "}
+                    <code className="mono">{integrityFetch.data.head_sha256.slice(0, 24)}...</code> ({integrityFetch.data.total_artifacts} artifacts verified)
+                  </div>
+                  <div className="ops-priority-list" style={{ marginTop: "var(--s-3)" }}>
+                    {integrityFetch.data.records.map((rec) => (
+                      <article key={rec.artifact_id} className="ops-priority-item">
+                        <div className="ops-card-head">
+                          <div className="row" style={{ margin: 0 }}>
+                            <strong>{rec.artifact_type}</strong>
+                            <span className="mono small muted">{rec.artifact_id.slice(0, 8)}</span>
+                          </div>
+                          <StatusBadge status={rec.verification_status} />
+                        </div>
+                        <div className="small muted">{rec.custody_note}</div>
+                        <div className="ops-meta-list">
+                          <span>SHA-256: <code className="mono">{rec.sha256.slice(0, 20)}...</code></span>
+                          <span>Prev: <code className="mono">{rec.previous_sha256.slice(0, 16)}...</code></span>
+                          <span>Recorded: {fmtTime(rec.recorded_at)}</span>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
             </Panel>
           )}
         </>

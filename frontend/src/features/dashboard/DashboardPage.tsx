@@ -105,6 +105,7 @@ export function DashboardPage() {
 
   const healthFetch = useFetch(() => api.health(), [refreshTick]);
   const incidentsFetch = useFetch(() => api.incidents({ limit: 100 }), [refreshTick]);
+  const fleetFetch = useFetch(() => api.fleetDrones(), [refreshTick]);
   const auditFetch = useFetch(
     () => (canViewAudit ? api.audit({ limit: 12 }) : Promise.resolve(null)),
     [refreshTick, canViewAudit, user?.id],
@@ -226,8 +227,9 @@ export function DashboardPage() {
         droneMode: features?.drone_mode ?? "simulation",
         healthStatus: healthFetch.data?.status ?? null,
         wsState,
+        fleetSummary: fleetFetch.data?.summary ?? null,
       }),
-    [filteredIncidents, filteredDispatches, alerts, canViewDispatches, features?.drone_mode, healthFetch.data?.status, wsState],
+    [filteredIncidents, filteredDispatches, alerts, canViewDispatches, features?.drone_mode, healthFetch.data?.status, wsState, fleetFetch.data?.summary],
   );
 
   const stats = useMemo(

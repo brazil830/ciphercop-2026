@@ -87,6 +87,25 @@ export function AiSurveillancePage() {
     () => (activeIncidentId ? api.metrics(activeIncidentId) : Promise.resolve(null)),
     [activeIncidentId, refreshTick],
   );
+  const detectionsFetch = useFetch(
+    () => (activeIncidentId ? api.aiDetections(activeIncidentId) : Promise.resolve(null)),
+    [activeIncidentId, refreshTick],
+  );
+  const detections = detectionsFetch.data?.items ?? [];
+
+  const handleReviewDetection = async (detectionId: string, reviewStatus: "verified" | "false_positive") => {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await api.reviewAiDetection(detectionId, reviewStatus);
+      setActionNotice(`Detection marked as ${reviewStatus.replace(/_/g, " ")}.`);
+      reloadAll();
+    } catch (err) {
+      setActionError(err as Error);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const firstInputId = metricsFetch.data?.inputs[0]?.input_id ?? null;
   const inputFetch = useFetch(
@@ -433,10 +452,53 @@ export function AiSurveillancePage() {
                     Automated facial recognition is disabled by default (<code>face_match_enabled: {String(features?.face_match_enabled ?? false)}</code>) and strictly prohibited for <code>protest</code> incidents. Model outputs are advisory estimates requiring human confirmation.
                   </p>
                 </Panel>
-                <Panel title="Multi-Class Object Detectors" badge={<AvailabilityBadge availability="backend_pending" />}>
-                  <p className="small muted" style={{ margin: 0 }}>
-                    Standalone Vehicle, Fire/Smoke, and Traffic Accident classifiers plus persistent per-detection <code>verified / false_positive / rejected</code> endpoints are not mounted in this backend release. Only active YOLOv8n person detection and Whisper speech outputs are displayed above.
-                  </p>
+                <Panel
+                  title="Multi-Class Object Detectors"
+                  badge={<AvailabilityBadge availability={detections.length > 0 ? "live" : "backend_pending"} />}
+                >
+                  {detections.length === 0 ? (
+                    <p className="small muted" style={{ margin: 0 }}>
+                      Standalone Vehicle, Fire/Smoke, and Traffic Accident classifiers plus persistent per-detection <code>verified / false_positive / rejected</code> endpoints are not mounted in this backend release. Only active YOLOv8n person detection and Whisper speech outputs are displayed above.
+                    </p>
+                  ) : (
+                    <div className="ops-priority-list" data-testid="ai-multiclass-detections">
+                      {detections.map((det) => (
+                        <article key={det.detection_id} className="ops-priority-item">
+                          <div className="ops-card-head">
+                            <div className="row" style={{ margin: 0 }}>
+                              <strong>{det.detector_class.replace(/_/g, " ")}</strong>
+                              <span className="small mono muted">{det.model_name}</span>
+                            </div>
+                            <StatusBadge status={det.review_status} />
+                          </div>
+                          <div className="small">{det.label}</div>
+                          <div className="ops-card-actions">
+                            <span className="small muted">
+                              Count: <strong>{det.count_estimate}</strong> · Confidence: <strong>{fmtConfidence(det.confidence)}</strong>
+                            </span>
+                            <div className="row" style={{ margin: 0 }}>
+                              <button
+                                type="button"
+                                className="btn-secondary btn-sm"
+                                disabled={busy || det.review_status === "verified"}
+                                onClick={() => void handleReviewDetection(det.detection_id, "verified")}
+                              >
+                                Verify
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary btn-sm"
+                                disabled={busy || det.review_status === "false_positive"}
+                                onClick={() => void handleReviewDetection(det.detection_id, "false_positive")}
+                              >
+                                False Positive
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
                 </Panel>
               </div>
             </div>

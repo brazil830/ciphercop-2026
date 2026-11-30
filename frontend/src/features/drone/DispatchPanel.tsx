@@ -56,7 +56,7 @@ export function TelemetryView({ dispatch, telemetry }: { dispatch: Dispatch; tel
       ) : (
         <EmptyState icon="refresh" title="No telemetry yet" hint="Position data appears once the mission starts." />
       )}
-      <Flight3D telemetry={telemetry} />
+      <Flight3D telemetry={telemetry} dispatchStatus={dispatch.status} dispatchId={dispatch.dispatch_id} />
     </div>
   );
 }

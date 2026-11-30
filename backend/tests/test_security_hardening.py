@@ -45,6 +45,7 @@ def test_security_headers_builder():
     assert api_headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert "camera=()" in api_headers["Permissions-Policy"]
     assert "worker-src 'self' blob:" in api_headers["Content-Security-Policy"]
+    assert "https://maps.googleapis.com" in api_headers["Content-Security-Policy"]
     assert "Strict-Transport-Security" not in api_headers
 
     docs_headers = build_security_headers("/api/v1/docs", is_https=True)

@@ -40,8 +40,9 @@ def build_security_headers(path: str, is_https: bool = False) -> dict[str, str]:
     if not path.startswith("/api/v1/docs") and not path.startswith("/api/v1/redoc"):
         headers["Content-Security-Policy"] = (
             "default-src 'self'; "
-            "script-src 'self'; "
-            "style-src 'self' 'unsafe-inline'; "
+            "script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; "
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+            "font-src 'self' data: https://fonts.gstatic.com; "
             "img-src 'self' data: blob: https:; "
             "connect-src 'self' ws: wss: https:; "
             "worker-src 'self' blob:; "

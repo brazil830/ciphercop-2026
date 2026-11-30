@@ -1,6 +1,8 @@
 import type {
-  Approval, AuditEvent, DensityResponse, Dispatch, Features, HealthResponse, Incident, IncidentDetail, LocationStatus, LoginResponse,
-  Metrics, Observation, Page, Report, Scenario, TelemetryPoint, User,
+  AdminUserRecord, AiDetection, Approval, AuditEvent, DensityResponse, Dispatch, DroneFleetResponse, DroneUnit,
+  EmergencyResponder, EvidenceIntegrityResponse, Features, GeofenceZone, HealthResponse, Incident, IncidentDetail,
+  LocationStatus, LoginResponse, Metrics, MissionTemplate, MissionWaypoint, Observation, OrganizationRecord, Page,
+  RegisteredVideoFeed, Report, Role, Scenario, TelemetryPoint, User,
 } from "../types";
 import { newIdempotencyKey, request } from "./client";
 
@@ -107,4 +109,73 @@ export const api = {
       `/incidents/${incidentId}/face-match-jobs`,
       { method: "POST", body: { approval_id: approvalId, watchlist_reference: watchlistReference } },
     ),
+
+  missionTemplates: () => request<{ items: MissionTemplate[]; total: number }>("/missions", { retries: 1 }),
+  createMissionTemplate: (body: {
+    name: string;
+    scenario: Scenario;
+    waypoints: MissionWaypoint[];
+    cruise_speed_mps?: number;
+    altitude_m?: number;
+    orbit_radius_m?: number;
+  }) => request<MissionTemplate>("/missions", { method: "POST", body }),
+
+  fleetDrones: () => request<DroneFleetResponse>("/fleet/drones", { retries: 1 }),
+  registerFleetDrone: (body: {
+    callsign: string;
+    model_name: string;
+    unit_type?: string;
+    status?: string;
+    battery_pct?: number;
+    notes?: string;
+  }) => request<DroneUnit>("/fleet/drones", { method: "POST", body }),
+
+  emergencyResponders: () => request<{ items: EmergencyResponder[]; total: number }>("/emergency/responders", { retries: 1 }),
+  assignEmergencyResponder: (responderId: string, body: { incident_id: string | null; status?: string }) =>
+    request<EmergencyResponder>(`/emergency/responders/${responderId}/assign`, { method: "POST", body }),
+
+  aiDetections: (incidentId?: string) =>
+    request<{ items: AiDetection[]; total: number }>("/ai-detections", {
+      query: incidentId ? { incident_id: incidentId } : {},
+      retries: 1,
+    }),
+  reviewAiDetection: (detectionId: string, review_status: "verified" | "false_positive" | "rejected" | "unreviewed") =>
+    request<AiDetection>(`/ai-detections/${detectionId}`, { method: "PATCH", body: { review_status } }),
+
+  evidenceIntegrity: (incidentId: string) =>
+    request<EvidenceIntegrityResponse>(`/incidents/${incidentId}/evidence-integrity`, { retries: 1 }),
+
+  geofences: () => request<{ items: GeofenceZone[]; total: number }>("/geofences", { retries: 1 }),
+  videoFeeds: () => request<{ items: RegisteredVideoFeed[]; total: number }>("/video-feeds", { retries: 1 }),
+
+  adminUsers: () => request<{ items: AdminUserRecord[]; total: number }>("/admin/users", { retries: 1 }),
+  createAdminUser: (body: { username: string; display_name: string; role: Role; password?: string }) =>
+    request<AdminUserRecord>("/admin/users", { method: "POST", body }),
+
+  adminOrganizations: () => request<{ items: OrganizationRecord[]; primary: OrganizationRecord | null }>("/admin/organizations", { retries: 1 }),
+  updateAdminOrganization: (body: {
+    agency_name: string;
+    ori_code?: string;
+    jurisdiction: string;
+    agency_type?: string;
+    contact_unit?: string;
+  }) => request<OrganizationRecord>("/admin/organizations", { method: "PUT", body }),
+
+  adminSettings: () => request<{ key: string; settings: Record<string, any>; updated_at: string }>("/admin/settings", { retries: 1 }),
+  patchAdminSettings: (body: Record<string, any>) =>
+    request<{ key: string; settings: Record<string, any>; updated_at: string }>("/admin/settings", { method: "PATCH", body }),
+
+  serverNotifications: () =>
+    request<{
+      items: {
+        id: string;
+        event_type: string;
+        incident_id: string | null;
+        title: string;
+        detail: string;
+        severity: "ok" | "warn" | "critical" | "info";
+        occurred_at: string;
+      }[];
+      total: number;
+    }>("/notifications", { retries: 1 }),
 };

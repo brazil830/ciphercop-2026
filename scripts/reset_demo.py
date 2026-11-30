@@ -14,8 +14,8 @@ sys.path.insert(0, str(ROOT / "backend"))
 from sqlalchemy.engine import make_url  # noqa: E402
 
 from app.core.config import get_settings  # noqa: E402
-from app.infrastructure.database.seed import seed_demo_users  # noqa: E402
-from app.infrastructure.database.session import init_engine, new_session  # noqa: E402
+from app.infrastructure.database.seed import seed_demo_dataset, seed_demo_users  # noqa: E402
+from app.infrastructure.database.session import create_schema, init_engine, new_session  # noqa: E402
 from app.main import run_migrations  # noqa: E402
 from app.services.audit import write_audit  # noqa: E402
 
@@ -39,17 +39,20 @@ def main() -> int:
         shutil.rmtree(media)
     media.mkdir(parents=True, exist_ok=True)
 
-    init_engine(s.database_url)
+    engine = init_engine(s.database_url)
     run_migrations(s.database_url)
+    create_schema(engine, s)
     db = new_session()
     try:
         created = seed_demo_users(db, s)
+        seeded = seed_demo_dataset(db, s)
         write_audit(db, action="demo.reset", result="success", actor=None, target_type="system",
-                    reason="DEMO DATA: database reset and demo users reseeded", metadata={"demo": True, "users": ",".join(created)})
+                    reason="DEMO DATA: database reset and demo dataset reseeded",
+                    metadata={"demo": True, "users": ",".join(created), "incidents": seeded.get("incidents", 0)})
         db.commit()
     finally:
         db.close()
-    print(f"Demo reset complete: database {db_file.name} recreated, media cleared, users seeded: {', '.join(created) or 'none (set DEMO_*_PASSWORD in .env)'}.")
+    print(f"Demo reset complete: database {db_file.name} recreated, media cleared, users seeded: {', '.join(created) or 'none'}, incidents seeded: {seeded.get('incidents', 0)}.")
     return 0
 
 

@@ -218,6 +218,7 @@ export function computeDashboardKpis({
   droneMode = "simulation",
   healthStatus,
   wsState,
+  fleetSummary,
 }: {
   incidents: Incident[];
   dispatches: Dispatch[];
@@ -226,6 +227,12 @@ export function computeDashboardKpis({
   droneMode?: string;
   healthStatus: string | null;
   wsState: WsState;
+  fleetSummary?: {
+    total: number;
+    simulated_units: number;
+    registered_hardware_units: number;
+    maintenance_units: number;
+  } | null;
 }): DashboardKpis {
   const activeDispatches = dispatches.filter((d) => ACTIVE_DISPATCH_STATUSES.has(d.status));
   const dispatchedIncidents = incidents.filter((i) => i.status === "dispatched");
@@ -241,12 +248,24 @@ export function computeDashboardKpis({
   const simActiveCount = hasSim && activeDispatches.length > 0 ? 1 : 0;
   const simAvailCount = hasSim ? 1 - simActiveCount : 0;
 
-  const totalDronesLabel = hasSim ? "0 real · 1 sim" : "0";
-  const totalDronesMeta = hasSim
-    ? "Hardware fleet registry pending; 1 simulator unit"
-    : "Hardware fleet registry pending";
+  const hwCount = fleetSummary?.registered_hardware_units ?? 0;
+  const simCount = fleetSummary?.simulated_units ?? (hasSim ? 1 : 0);
+  const maintCount = fleetSummary?.maintenance_units ?? null;
 
-  const activeVsAvailableLabel = hasSim ? `${simActiveCount} / ${simAvailCount} (sim)` : "0 / 0";
+  const totalDronesLabel = hasSim ? `${hwCount} real · ${simCount} sim` : String(hwCount);
+  const totalDronesMeta =
+    hwCount > 0
+      ? `${hwCount} registered tactical units · ${simCount} simulator unit`
+      : hasSim
+        ? "Hardware fleet registry pending; 1 simulator unit"
+        : "Hardware fleet registry pending";
+
+  const availTotal = simAvailCount + Math.max(0, hwCount - (maintCount ?? 0));
+  const activeVsAvailableLabel = hasSim
+    ? fleetSummary
+      ? `${simActiveCount} / ${availTotal} (${simCount} sim)`
+      : `${simActiveCount} / ${simAvailCount} (sim)`
+    : "0 / 0";
   const activeVsAvailableMeta = hasSim
     ? simActiveCount > 0
       ? "SIM-UAS-01 actively executing mission"
@@ -295,8 +314,13 @@ export function computeDashboardKpis({
     totalDronesMeta,
     activeVsAvailableLabel,
     activeVsAvailableMeta,
-    maintenanceDronesLabel: "N/A",
-    maintenanceDronesMeta: "Hardware integration pending",
+    maintenanceDronesLabel: maintCount !== null ? String(maintCount) : "N/A",
+    maintenanceDronesMeta:
+      maintCount !== null
+        ? maintCount > 0
+          ? `${maintCount} unit in scheduled hangar service`
+          : "All registered units operational"
+        : "Hardware integration pending",
     openIncidents,
     openIncidentsMeta: `${awaitingReview} awaiting review · ${closedIncidents} closed`,
     emergencyAlertsCount: alerts.length,

@@ -21,6 +21,7 @@ PASSWORDS = {
 BASE_ENV = {
     "SECRET_KEY": "test-secret-key-test-secret-key-0123456789",
     "DEMO_MODE": "true",
+    "SEED_DEMO_DATA": "false",
     "AUTO_MIGRATE": "false",
     "FACE_MATCH_ENABLED": "false",
     "AUTHORISED_WATCHLISTS": "",

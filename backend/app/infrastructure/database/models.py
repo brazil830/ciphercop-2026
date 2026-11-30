@@ -341,3 +341,97 @@ def _block_audit_update(mapper, connection, target):
 @event.listens_for(AuditEvent, "before_delete")
 def _block_audit_delete(mapper, connection, target):
     raise AuditImmutableError("audit_events are append-only")
+
+
+class MissionTemplate(Base):
+    __tablename__ = "mission_templates"
+    id: Mapped[str] = _pk()
+    name: Mapped[str] = mapped_column(String(160))
+    scenario: Mapped[str] = mapped_column(String(32), default="crowd")
+    waypoints: Mapped[list] = mapped_column(JSONType, default=list)
+    cruise_speed_mps: Mapped[float] = mapped_column(Float, default=12.0)
+    altitude_m: Mapped[float] = mapped_column(Float, default=60.0)
+    orbit_radius_m: Mapped[float] = mapped_column(Float, default=25.0)
+    status: Mapped[str] = mapped_column(String(32), default="approved")
+    created_by: Mapped[str | None] = _fk("users.id")
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+
+
+class DroneUnit(Base):
+    __tablename__ = "drone_units"
+    id: Mapped[str] = _pk()
+    callsign: Mapped[str] = mapped_column(String(64), unique=True)
+    model_name: Mapped[str] = mapped_column(String(96))
+    unit_type: Mapped[str] = mapped_column(String(32), default="simulated")
+    status: Mapped[str] = mapped_column(String(32), default="standby")
+    battery_pct: Mapped[int] = mapped_column(Integer, default=100)
+    gps_hdop: Mapped[float] = mapped_column(Float, default=0.7)
+    rf_link_pct: Mapped[int] = mapped_column(Integer, default=100)
+    home_latitude: Mapped[float] = mapped_column(Float, default=13.0692)
+    home_longitude: Mapped[float] = mapped_column(Float, default=80.2707)
+    last_maintenance_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+    notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    is_simulated: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class EmergencyResponder(Base):
+    __tablename__ = "emergency_responders"
+    id: Mapped[str] = _pk()
+    callsign: Mapped[str] = mapped_column(String(64), unique=True)
+    unit_name: Mapped[str] = mapped_column(String(120))
+    agency_type: Mapped[str] = mapped_column(String(48))
+    status: Mapped[str] = mapped_column(String(32), default="available")
+    assigned_incident_id: Mapped[str | None] = _fk("incidents.id")
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    sla_target_sec: Mapped[int] = mapped_column(Integer, default=180)
+    last_ack_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+
+
+class AiDetection(Base):
+    __tablename__ = "ai_detections"
+    id: Mapped[str] = _pk()
+    incident_id: Mapped[str] = _fk("incidents.id", nullable=False)
+    detector_class: Mapped[str] = mapped_column(String(64))
+    label: Mapped[str] = mapped_column(String(160))
+    count_estimate: Mapped[int] = mapped_column(Integer, default=1)
+    confidence: Mapped[float] = mapped_column(Float, default=0.85)
+    model_name: Mapped[str] = mapped_column(String(96), default="yolov8n-multiclass")
+    source: Mapped[str] = mapped_column(String(32), default="cctv")
+    review_status: Mapped[str] = mapped_column(String(32), default="unreviewed")
+    reviewed_by: Mapped[str | None] = _fk("users.id")
+    observed_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+
+
+class GeofenceZone(Base):
+    __tablename__ = "geofence_zones"
+    id: Mapped[str] = _pk()
+    name: Mapped[str] = mapped_column(String(120))
+    zone_type: Mapped[str] = mapped_column(String(32), default="corridor")
+    center_latitude: Mapped[float] = mapped_column(Float)
+    center_longitude: Mapped[float] = mapped_column(Float)
+    radius_m: Mapped[float] = mapped_column(Float, default=250.0)
+    max_altitude_m: Mapped[float] = mapped_column(Float, default=120.0)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+
+
+class OrganizationProfile(Base):
+    __tablename__ = "organization_profiles"
+    id: Mapped[str] = _pk()
+    agency_name: Mapped[str] = mapped_column(String(160))
+    ori_code: Mapped[str] = mapped_column(String(64))
+    jurisdiction: Mapped[str] = mapped_column(String(120))
+    agency_type: Mapped[str] = mapped_column(String(64))
+    verification_status: Mapped[str] = mapped_column(String(32), default="verified")
+    contact_unit: Mapped[str] = mapped_column(String(120))
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+
+
+class SystemConfigSetting(Base):
+    __tablename__ = "system_config_settings"
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[dict] = mapped_column(JSONType, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(UTCDateTime, default=now_utc)
+

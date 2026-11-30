@@ -59,6 +59,10 @@ export function DroneFleetPage() {
 
   const incidentsFetch = useFetch(() => api.incidents({ limit: 100 }), [refreshTick]);
   const incidents = incidentsFetch.data?.items ?? [];
+  const fleetFetch = useFetch(() => api.fleetDrones(), [refreshTick]);
+  const fleetDrones = fleetFetch.data?.items ?? [];
+  const registeredHwCount = fleetFetch.data?.summary.registered_hardware_units ?? 0;
+  const maintenanceCount = fleetFetch.data?.summary.maintenance_units ?? 0;
 
   const candidateKey = useMemo(() => {
     const dispatched = incidents.filter((i) => i.status === "dispatched");
@@ -110,6 +114,15 @@ export function DroneFleetPage() {
   const activeSortie = dispatches.find((d) => ACTIVE_DISPATCH_STATUSES.has(d.status)) ?? null;
   const focusSortie = activeSortie ?? dispatches[0] ?? null;
 
+  useEffect(() => {
+    if (!activeSortie) return;
+    const id = window.setInterval(() => {
+      setTelemetryTick((k) => k + 1);
+      setRefreshTick((k) => k + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [activeSortie?.dispatch_id]);
+
   const telemetryFetch = useFetch(
     () => (focusSortie ? api.telemetry(focusSortie.dispatch_id) : Promise.resolve(null)),
     [focusSortie?.dispatch_id, focusSortie?.status, telemetryTick],
@@ -152,11 +165,11 @@ export function DroneFleetPage() {
     <div className="ops-page">
       <PageHeader
         title="Drone Fleet Management"
-        subtitle="Software-simulated UAS unit telemetry alongside explicit physical hardware integration status."
+        subtitle="Software-simulated UAS unit telemetry alongside registered tactical fleet inventory."
         badge={
           <div className="row" style={{ margin: 0 }}>
             <SimulatedBadge label="SIM-UAS-01 ACTIVE" />
-            <AvailabilityBadge availability="hardware_pending" />
+            <AvailabilityBadge availability="live" />
           </div>
         }
         actions={
@@ -168,13 +181,17 @@ export function DroneFleetPage() {
       />
 
       <SimulatedBanner>
-        One software-simulated drone engine ({SIM_FLIGHT_LIMITS.modelName}) is active when <code>drone_mode</code> is simulation ({features?.drone_mode ?? "simulation"}). Zero physical aircraft or hardware adapters are registered.
+        One software-simulated drone engine ({SIM_FLIGHT_LIMITS.modelName}) is active when <code>drone_mode</code> is simulation ({features?.drone_mode ?? "simulation"}), backed by <code>GET /fleet/drones</code> fleet registry.
       </SimulatedBanner>
 
       <ErrorBanner error={incidentsFetch.error} onRetry={reloadAll} />
 
       <div className="stat-grid">
-        <StatCard label="Physical Drones Registered" value={0} meta="Hardware registry pending" />
+        <StatCard
+          label="Physical Drones Registered"
+          value={registeredHwCount}
+          meta={maintenanceCount > 0 ? `${maintenanceCount} in scheduled maintenance` : "Synced from GET /fleet/drones"}
+        />
         <StatCard label="Simulator Units" value={1} meta="SIM-UAS-01 (software engine)" badge={<SimulatedBadge label="SIM" />} />
         <StatCard label="Active Sorties (Sim)" value={activeSortie ? 1 : 0} meta={activeSortie ? `Mission ${activeSortie.dispatch_id.slice(0, 8)}` : "Standby"} />
         <StatCard label="Completed Sorties" value={completedCount} meta={`${issueCount} failed / cancelled`} />
@@ -229,9 +246,13 @@ export function DroneFleetPage() {
                   <strong className="small">{latestPoint ? fmtTime(latestPoint.recorded_at) : "Standby"}</strong>
                 </div>
               </div>
-              {telemetry.length > 0 && (
+              {focusSortie && (
                 <div style={{ marginTop: "var(--s-3)" }}>
-                  <Flight3D telemetry={telemetry} />
+                  <Flight3D
+                    telemetry={telemetry}
+                    dispatchStatus={focusSortie.status}
+                    dispatchId={focusSortie.dispatch_id}
+                  />
                 </div>
               )}
             </>
@@ -307,13 +328,37 @@ export function DroneFleetPage() {
 
         <Panel
           title="Physical Hardware Fleet & Maintenance"
-          badge={<AvailabilityBadge availability="hardware_pending" />}
+          badge={<AvailabilityBadge availability="live" />}
         >
-          <EmptyState
-            icon="shield"
-            title="Hardware integration pending"
-            hint="Physical aircraft CRUD (/drones), LiPo battery telemetry, RTK GPS fix strength, RF link quality, and airframe maintenance schedules are not yet connected in this deployment. Fake aircraft or battery numbers are intentionally omitted."
-          />
+          {fleetDrones.length === 0 ? (
+            <EmptyState
+              icon="shield"
+              title="Hardware integration pending"
+              hint="No fleet units returned by GET /fleet/drones."
+            />
+          ) : (
+            <div className="ops-priority-list" data-testid="fleet-registry-list">
+              {fleetDrones.map((unit) => (
+                <article key={unit.drone_id} className="ops-priority-item">
+                  <div className="ops-card-head">
+                    <div className="row" style={{ margin: 0 }}>
+                      <strong>{unit.callsign}</strong>
+                      <span className="small muted">{unit.model_name}</span>
+                      {unit.is_simulated && <SimulatedBadge label="SIM" />}
+                    </div>
+                    <StatusBadge status={unit.status} />
+                  </div>
+                  {unit.notes && <div className="small muted">{unit.notes}</div>}
+                  <div className="ops-meta-list">
+                    <span>Battery: <strong>{unit.battery_pct}%</strong></span>
+                    <span>GPS HDOP: <strong>{unit.gps_hdop.toFixed(1)}</strong></span>
+                    <span>RF Link: <strong>{unit.rf_link_pct}%</strong></span>
+                    <span>Maint: {fmtTime(unit.last_maintenance_at)}</span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </Panel>
       </div>
     </div>

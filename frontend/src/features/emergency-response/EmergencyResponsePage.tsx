@@ -82,6 +82,25 @@ export function EmergencyResponsePage() {
 
   const incidentsFetch = useFetch(() => api.incidents({ limit: 100 }), [refreshTick]);
   const incidents = incidentsFetch.data?.items ?? [];
+  const respondersFetch = useFetch(() => api.emergencyResponders(), [refreshTick]);
+  const responders = respondersFetch.data?.items ?? [];
+
+  const toggleResponderAssignment = async (responderId: string, currentIncidentId: string | null) => {
+    setActionError(null);
+    setBusyId(responderId);
+    try {
+      const targetIncId = currentIncidentId ? null : (openIncidents[0]?.id ?? null);
+      await api.assignEmergencyResponder(responderId, {
+        incident_id: targetIncId,
+        status: targetIncId ? "dispatched" : "available",
+      });
+      reloadAll();
+    } catch (err) {
+      setActionError(err as Error);
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const openIncidents = useMemo(
     () => incidents.filter((i) => !TERMINAL_INCIDENT_STATUSES.has(i.status)),
@@ -218,7 +237,6 @@ export function EmergencyResponsePage() {
         badge={
           <div className="row" style={{ margin: 0 }}>
             <AvailabilityBadge availability="live" />
-            <AvailabilityBadge availability="backend_pending" />
           </div>
         }
         actions={
@@ -325,24 +343,64 @@ export function EmergencyResponsePage() {
           )}
         </Panel>
 
-        <Panel title="External Responder Dispatch & Comms" badge={<AvailabilityBadge availability="backend_pending" />}>
-          <div className="banner banner-info" role="status">
-            Ground responder dispatch tables, external CAD/911 webhook integration, live responder GPS sharing, and acknowledgement SLAs require backend endpoints not yet present in this API.
-          </div>
-          <h4 style={{ marginTop: "var(--s-3)" }}>Available Field Coordination Today</h4>
-          <ul className="small muted" style={{ paddingLeft: "var(--s-4)", margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
-            <li>
-              <strong>Field Officer Sharing:</strong> Share confirmed reports with field units via{" "}
-              <code>POST /reports/&#123;id&#125;/share</code> inside Reports or Control Room.
-            </li>
-            <li>
-              <strong>Field Transcript Intake:</strong> Field officers submit live situation reports via{" "}
-              <code>POST /inputs/reports</code> without exposing restricted control-room controls.
-            </li>
-            <li>
-              <strong>Simulated Aerial Overflight:</strong> Operators assign simulated drone support once incident location &amp; scenario are verified.
-            </li>
-          </ul>
+        <Panel
+          title="External Responder Dispatch & Comms"
+          badge={<AvailabilityBadge availability={responders.length > 0 ? "live" : "backend_pending"} />}
+        >
+          {responders.length === 0 ? (
+            <>
+              <div className="banner banner-info" role="status">
+                Ground responder dispatch tables, external CAD/911 webhook integration, live responder GPS sharing, and acknowledgement SLAs require backend endpoints not yet present in this API.
+              </div>
+              <h4 style={{ marginTop: "var(--s-3)" }}>Available Field Coordination Today</h4>
+              <ul className="small muted" style={{ paddingLeft: "var(--s-4)", margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+                <li>
+                  <strong>Field Officer Sharing:</strong> Share confirmed reports with field units via{" "}
+                  <code>POST /reports/&#123;id&#125;/share</code> inside Reports or Control Room.
+                </li>
+                <li>
+                  <strong>Field Transcript Intake:</strong> Field officers submit live situation reports via{" "}
+                  <code>POST /inputs/reports</code> without exposing restricted control-room controls.
+                </li>
+                <li>
+                  <strong>Simulated Aerial Overflight:</strong> Operators assign simulated drone support once incident location &amp; scenario are verified.
+                </li>
+              </ul>
+            </>
+          ) : (
+            <div className="ops-priority-list" data-testid="emergency-responders-list">
+              {responders.map((unit) => (
+                <article key={unit.responder_id} className="ops-priority-item">
+                  <div className="ops-card-head">
+                    <div className="row" style={{ margin: 0 }}>
+                      <strong>{unit.callsign}</strong>
+                      <span className="small muted">{unit.unit_name}</span>
+                    </div>
+                    <StatusBadge status={unit.status} />
+                  </div>
+                  <div className="ops-meta-list">
+                    <span>Agency: <strong>{unit.agency_type.replace(/_/g, " ")}</strong></span>
+                    <span>Coords: {fmtCoord(unit.location.latitude, unit.location.longitude)}</span>
+                    <span>SLA: {unit.sla_target_sec}s</span>
+                    {unit.assigned_incident_id && (
+                      <span>Assigned: <code className="mono">{unit.assigned_incident_id.slice(0, 8)}</code></span>
+                    )}
+                  </div>
+                  <div className="ops-card-actions">
+                    <span className="small muted">Ack: {unit.last_ack_at ? fmtTime(unit.last_ack_at) : "—"}</span>
+                    <button
+                      type="button"
+                      className="btn-secondary btn-sm"
+                      disabled={busyId === unit.responder_id}
+                      onClick={() => void toggleResponderAssignment(unit.responder_id, unit.assigned_incident_id)}
+                    >
+                      {unit.assigned_incident_id ? "Release Unit" : "Assign to Top Incident"}
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </Panel>
       </div>
 

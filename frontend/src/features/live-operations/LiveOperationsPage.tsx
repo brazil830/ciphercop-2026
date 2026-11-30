@@ -171,6 +171,15 @@ export function LiveOperationsPage() {
   const telemetry = telemetryFetch.data?.telemetry ?? [];
   const latest = telemetry.length > 0 ? telemetry[telemetry.length - 1] : null;
   const isActive = Boolean(focusedDispatch && ACTIVE_DISPATCH_STATUSES.has(focusedDispatch.status));
+  useEffect(() => {
+    if (!isActive) return;
+    const id = window.setInterval(() => {
+      setTelemetryTick((k) => k + 1);
+      setDispatchTick((k) => k + 1);
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isActive]);
   const ageMs = latest?.recorded_at ? nowMs - Date.parse(latest.recorded_at) : null;
   const isStale = Boolean(isActive && ageMs !== null && !Number.isNaN(ageMs) && ageMs > STALE_TELEMETRY_MS);
 
@@ -332,7 +341,11 @@ export function LiveOperationsPage() {
                   Engine: <code>{focusedDispatch.model_name ?? SIM_FLIGHT_LIMITS.modelName}</code> · Updated:{" "}
                   {latest ? fmtTime(latest.recorded_at) : "Awaiting takeoff"}
                 </p>
-                <Flight3D telemetry={telemetry} />
+                <Flight3D
+                  telemetry={telemetry}
+                  dispatchStatus={focusedDispatch.status}
+                  dispatchId={focusedDispatch.dispatch_id}
+                />
               </>
             )}
           </Panel>

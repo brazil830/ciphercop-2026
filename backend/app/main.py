@@ -11,13 +11,13 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import websocket
-from app.api.routes import analysis, approvals, audit, auth, dispatches, health, incidents, inputs, reports
+from app.api.routes import analysis, approvals, audit, auth, dispatches, health, incidents, inputs, operations, reports
 from app.core.config import BACKEND_DIR, get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestIdMiddleware, SecurityHeadersMiddleware
-from app.infrastructure.database.seed import seed_demo_users
-from app.infrastructure.database.session import init_engine, new_session
+from app.infrastructure.database.seed import seed_demo_dataset, seed_demo_users
+from app.infrastructure.database.session import create_schema, init_engine, new_session
 from app.services.drone import set_runner
 from app.services.drone.simulator import run_simulation
 from app.workers import runner
@@ -65,12 +65,14 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     configure_logging(settings.log_level)
     settings.validate_for_runtime()
-    init_engine(settings.database_url)
+    engine = init_engine(settings.database_url)
     if settings.auto_migrate and settings.database_url.startswith("sqlite"):
         run_migrations(settings.database_url)
+    create_schema(engine, settings)
     db = new_session()
     try:
         seed_demo_users(db, settings)
+        seed_demo_dataset(db, settings)
     finally:
         db.close()
     Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
@@ -101,7 +103,7 @@ def create_app() -> FastAPI:
     )
 
     api = APIRouter(prefix=API_PREFIX)
-    for module in (health, auth, incidents, inputs, dispatches, audit, reports, analysis):
+    for module in (health, auth, incidents, inputs, dispatches, audit, reports, analysis, operations):
         api.include_router(module.router)
     if settings.face_match_enabled:  # P2: not mounted at all by default
         api.include_router(approvals.router)

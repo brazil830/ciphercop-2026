@@ -75,7 +75,7 @@ function installE2EFetch(activeUser: User) {
         return json({
           access_token: "e2e-jwt-token",
           token_type: "bearer",
-          expires_at: "2026-11-21T10:00:00Z",
+          expires_at: new Date(Date.now() + 3600_000).toISOString(),
           user: activeUser,
         });
       }
@@ -83,7 +83,7 @@ function installE2EFetch(activeUser: User) {
         return new Response(null, { status: 204 });
       }
       if (url.endsWith("/auth/ws-ticket")) {
-        return json({ ticket: "ws-ticket-1", expires_at: "2026-11-20T10:01:00Z", ttl_seconds: 30 });
+        return json({ ticket: "ws-ticket-1", expires_at: new Date(Date.now() + 60_000).toISOString(), ttl_seconds: 30 });
       }
       if (url.endsWith("/health")) return json({ status: "ok" });
       if (url.endsWith("/features")) return json({ face_match_enabled: false, demo_mode: true, drone_mode: "simulation" });
@@ -107,6 +107,31 @@ function installE2EFetch(activeUser: User) {
       if (url.includes("/metrics")) {
         return json({ incident_id: INCIDENT.id, failed_stages: [], total_input_to_dispatch_s: 14.2, inputs: [] });
       }
+      if (url.endsWith("/missions")) return json({ items: [], total: 0 });
+      if (url.endsWith("/fleet/drones")) {
+        return json({
+          items: [],
+          summary: { total: 3, simulated_units: 1, registered_hardware_units: 2, maintenance_units: 1 },
+        });
+      }
+      if (url.endsWith("/emergency/responders")) return json({ items: [], total: 0 });
+      if (url.includes("/ai-detections")) return json({ items: [], total: 0 });
+      if (url.endsWith("/evidence-integrity")) {
+        return json({
+          incident_id: INCIDENT.id,
+          chain_status: "verified",
+          head_sha256: "a".repeat(64),
+          total_artifacts: 1,
+          verified_at: "2026-11-20T10:00:00Z",
+          records: [],
+        });
+      }
+      if (url.endsWith("/geofences")) return json({ items: [], total: 0 });
+      if (url.endsWith("/video-feeds")) return json({ items: [], total: 0 });
+      if (url.endsWith("/admin/users")) return json({ items: [activeUser], total: 1 });
+      if (url.endsWith("/admin/organizations")) return json({ items: [], primary: null });
+      if (url.endsWith("/admin/settings")) return json({ key: "governance_policy", settings: {}, updated_at: "2026-11-20T10:00:00Z" });
+      if (url.endsWith("/notifications")) return json({ items: [], total: 0 });
       return json({ error: { code: "RESOURCE_NOT_FOUND", message: "Not found" } }, 404);
     }),
   );

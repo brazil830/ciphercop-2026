@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     authorised_watchlists: str = ""
     h3_resolution: int = 9
     demo_mode: bool = True
+    seed_demo_data: bool = True
     auto_migrate: bool = True
     log_level: str = "INFO"
 
@@ -61,7 +62,7 @@ class Settings(BaseSettings):
     drone_cruise_alt_m: float = 60.0
     drone_station_alt_m: float = 35.0
     drone_orbit_radius_m: float = 25.0
-    drone_telemetry_period_s: float = 5.0  # flight-time interval between stored telemetry points
+    drone_telemetry_period_s: float = 2.0  # flight-time interval between stored telemetry points
     drone_scene_video: str = "vtest.avi"  # real footage (in samples_dir) projected onto the ground under the drone camera
     perimeter_radius_m: float = 75.0
 

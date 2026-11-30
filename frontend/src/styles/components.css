@@ -829,14 +829,44 @@ label > textarea {
 
 .map {
   height: 380px;
-  border-bottom: 1px solid var(--c-border);
 }
 
-.map-legend {
+.map-overlay-controls {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+}
+
+.map-overlay-controls--tr {
+  left: auto;
+  right: 58px;
+}
+
+.map-chip-btn {
+  appearance: none;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-text);
   font-size: var(--t-xs);
-  color: var(--c-text-2);
-  padding: var(--s-2) var(--s-3);
+  font-weight: 600;
+  line-height: 1;
+  padding: 6px 10px;
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-1);
+  cursor: pointer;
+}
+
+.map-chip-btn:hover {
   background: var(--c-surface-2);
+}
+
+.map-chip-btn.active {
+  background: var(--c-accent);
+  border-color: var(--c-accent);
+  color: #ffffff;
 }
 
 /* Modal & Dropdown & Popover */
@@ -995,4 +1025,132 @@ label > textarea {
 .icon {
   flex: none;
   vertical-align: middle;
+}
+
+/* 3D Drone Flight Viewport */
+.flight3d-shell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+.flight3d-phases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.flight3d-phase-pill {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border);
+  background: var(--c-surface-2);
+  color: var(--c-text-2);
+  font-size: var(--t-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.flight3d-phase-pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.flight3d-phase-pill.done {
+  border-color: var(--phase-color, var(--c-accent));
+  color: var(--c-text);
+}
+
+.flight3d-phase-pill.active {
+  background: var(--phase-color, var(--c-accent));
+  border-color: var(--phase-color, var(--c-accent));
+  color: #ffffff;
+}
+
+.flight3d-phase-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--phase-color, var(--c-accent));
+}
+
+.flight3d-phase-pill.active .flight3d-phase-dot {
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
+}
+
+.flight3d-stage {
+  position: relative;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-2);
+  overflow: hidden;
+  background: var(--c-surface-2);
+}
+
+.flight3d-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.flight3d-canvas:active {
+  cursor: grabbing;
+}
+
+.flight3d-hud {
+  position: absolute;
+  top: var(--s-2);
+  left: var(--s-2);
+  right: var(--s-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 5px 10px;
+  border-radius: var(--r-2);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f8fafc;
+  font-size: var(--t-xs);
+  pointer-events: none;
+}
+
+.flight3d-hud-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: var(--r-1);
+  background: var(--phase-color, var(--c-accent));
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.flight3d-controls,
+.flight3d-playback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.flight3d-btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.flight3d-scrubber {
+  flex: 1 1 120px;
+  min-width: 100px;
+  accent-color: var(--c-accent);
 }

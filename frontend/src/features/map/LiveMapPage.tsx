@@ -86,6 +86,10 @@ export function LiveMapPage() {
 
   const incidentsFetch = useFetch(() => api.incidents({ limit: 100 }), [refreshTick]);
   const allIncidents = incidentsFetch.data?.items ?? [];
+  const geofencesFetch = useFetch(() => api.geofences(), [refreshTick]);
+  const geofences = geofencesFetch.data?.items ?? [];
+  const feedsFetch = useFetch(() => api.videoFeeds(), [refreshTick]);
+  const registeredFeeds = feedsFetch.data?.items ?? [];
 
   const filteredIncidents = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -355,11 +359,26 @@ export function LiveMapPage() {
 
           <Panel
             title="Custom Geofences & Camera Registry"
-            badge={<AvailabilityBadge availability="backend_pending" />}
+            badge={<AvailabilityBadge availability="live" />}
           >
-            <p className="small muted" style={{ margin: 0 }}>
-              Suggested 75m crime-scene perimeters from generated reports render automatically when available. Persistent no-fly zones and database-backed camera inventory (<code>GET /inputs/video-feeds</code>) await dedicated backend APIs.
+            <p className="small muted" style={{ marginTop: 0 }}>
+              Active airspace geofence zones (<code>GET /geofences</code>: <strong>{geofences.length}</strong>) and registered CCTV camera feeds (<code>GET /video-feeds</code>: <strong>{registeredFeeds.length}</strong>).
             </p>
+            {geofences.length > 0 && (
+              <div className="ops-cluster-list">
+                {geofences.map((gf) => (
+                  <div key={gf.geofence_id} className="ops-cluster-row">
+                    <div className="ops-card-head">
+                      <strong className="small">{gf.name}</strong>
+                      <Badge tone="info">{gf.zone_type.replace(/_/g, " ")}</Badge>
+                    </div>
+                    <div className="small muted">
+                      Radius: {gf.radius_m}m · Max Alt: {gf.max_altitude_m}m · {fmtCoord(gf.center.latitude, gf.center.longitude)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </Panel>
         </div>
       </div>

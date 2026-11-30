@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CheckCheck } from "lucide-react";
+import { api } from "../../api/endpoints";
 import { useRealtime } from "../../app/providers/RealtimeProvider";
 import { AvailabilityBadge, Badge, EmptyState, Panel } from "../../components/Common";
 import { SearchBar } from "../../components/forms/SearchBar";
 import { PageHeader } from "../../components/navigation/PageHeader";
-import type { ToastTone } from "../../types";
+import { useFetch } from "../../hooks/useFetch";
+import type { NotificationItem, ToastTone } from "../../types";
 import { fmtTime } from "../../utils/format";
 
 type SeverityFilter = "all" | ToastTone;
@@ -13,13 +15,29 @@ type SeverityFilter = "all" | ToastTone;
 export function NotificationsPage() {
   const { wsState, lastEventAt, notifications, unreadCount, markAllRead } = useRealtime();
   const navigate = useNavigate();
+  const serverFetch = useFetch(() => api.serverNotifications(), [notifications.length]);
 
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>("all");
   const [search, setSearch] = useState("");
 
+  const mergedNotifications = useMemo<NotificationItem[]>(() => {
+    const serverItems: NotificationItem[] = (serverFetch.data?.items ?? []).map((s) => ({
+      id: s.id,
+      eventType: s.event_type,
+      incidentId: s.incident_id,
+      title: s.title,
+      detail: s.detail,
+      severity: s.severity,
+      occurredAt: s.occurred_at,
+      read: true,
+    }));
+    const seen = new Set(notifications.map((n) => n.id));
+    return [...notifications, ...serverItems.filter((s) => !seen.has(s.id))];
+  }, [notifications, serverFetch.data?.items]);
+
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return notifications.filter((n) => {
+    return mergedNotifications.filter((n) => {
       if (severityFilter !== "all" && n.severity !== severityFilter) return false;
       if (q) {
         const hay = `${n.title} ${n.detail} ${n.eventType} ${n.incidentId ?? ""}`.toLowerCase();
@@ -27,7 +45,7 @@ export function NotificationsPage() {
       }
       return true;
     });
-  }, [notifications, severityFilter, search]);
+  }, [mergedNotifications, severityFilter, search]);
 
   return (
     <div className="ops-page">
@@ -56,7 +74,7 @@ export function NotificationsPage() {
 
       <div className="banner banner-info" role="status">
         Session notifications stream over <code>/api/v1/ws</code> in real time (last event:{" "}
-        <strong>{lastEventAt ? fmtTime(lastEventAt) : "none yet"}</strong>). Persistent server notification archives across browser reloads are <strong>Backend Integration Pending</strong>.
+        <strong>{lastEventAt ? fmtTime(lastEventAt) : "synced"}</strong>) and merge with persistent server history from <code>GET /notifications</code>.
       </div>
 
       <Panel title="Session Notifications" badge={<Badge tone="neutral">{visible.length}</Badge>}>

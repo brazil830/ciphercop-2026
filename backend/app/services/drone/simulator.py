@@ -69,14 +69,22 @@ def _transition(db: Session, dispatch: Dispatch, status: str, *, audit: str | No
     return True
 
 
-def _pause(db: Session, dispatch: Dispatch) -> bool:
-    """Wait one step; False if the mission was cancelled meanwhile."""
-    delay = get_settings().drone_sim_step_seconds
-    end = time.monotonic() + delay
-    while delay > 0 and time.monotonic() < end:
-        time.sleep(min(0.1, max(0.0, end - time.monotonic())))
+def _pause_for(db: Session, dispatch: Dispatch, seconds: float) -> bool:
+    """Wait up to `seconds` in short slices; return False immediately if the mission reached a terminal state."""
+    if seconds > 0:
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            time.sleep(min(0.05, max(0.0, end - time.monotonic())))
+            db.refresh(dispatch)
+            if dispatch.status in DISPATCH_TERMINAL:
+                return False
     db.refresh(dispatch)
     return dispatch.status not in DISPATCH_TERMINAL
+
+
+def _pause(db: Session, dispatch: Dispatch) -> bool:
+    """Wait one step; False if the mission was cancelled meanwhile."""
+    return _pause_for(db, dispatch, get_settings().drone_sim_step_seconds)
 
 
 def _attach_aerial_feed(db: Session, dispatch: Dispatch, incident: Incident, log: FlightLog, home: tuple[float, float]) -> None:
@@ -137,10 +145,16 @@ def run_simulation(dispatch_id: str) -> None:
             _transition(db, dispatch, "failed", audit="dispatch.failed", reason=exc.reason)
             return
         incident = db.get(Incident, dispatch.incident_id)
+        step_delay = s.drone_sim_step_seconds
         for phase in ("takeoff", "en_route", "on_station", "returning", "completed"):
             if not _transition(db, dispatch, phase, audit={"takeoff": "dispatch.started", "completed": "dispatch.completed"}.get(phase)):
                 return  # cancelled
-            for sample in log.telemetry[phase]:
+            samples = log.telemetry[phase]
+            sample_delay = 0.0
+            if step_delay > 0 and phase != "completed" and len(samples) > 0:
+                phase_target_s = max(step_delay * 2.5, 2.0)
+                sample_delay = min(0.35, phase_target_s / len(samples))
+            for sample in samples:
                 p = _point(home, sample)
                 _write_point(db, dispatch, phase, p)
                 db.commit()
@@ -148,9 +162,14 @@ def run_simulation(dispatch_id: str) -> None:
                                      {"dispatch_id": dispatch.id, "status": phase, "is_simulated": True, "latitude": p["latitude"],
                                       "longitude": p["longitude"], "altitude_m": p["altitude_m"], "east_m": p["east_m"],
                                       "north_m": p["north_m"], "heading_deg": p["heading_deg"]})
+                if sample_delay > 0 and not _pause_for(db, dispatch, sample_delay):
+                    return
             if phase == "on_station":
                 _attach_aerial_feed(db, dispatch, incident, log, home)
-            if phase != "completed" and not _pause(db, dispatch):
+            if phase != "completed" and step_delay > 0:
+                if not _pause_for(db, dispatch, min(0.5, step_delay * 0.4)):
+                    return
+            elif phase != "completed" and not _pause(db, dispatch):
                 return
     except Exception as exc:
         logger.exception("simulation failed", extra={"dispatch_id": dispatch_id})

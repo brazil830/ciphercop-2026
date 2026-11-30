@@ -81,6 +81,8 @@ export function MissionsPage() {
 
   const incidentsFetch = useFetch(() => api.incidents({ limit: 100 }), [refreshTick]);
   const incidents = incidentsFetch.data?.items ?? [];
+  const templatesFetch = useFetch(() => api.missionTemplates(), [refreshTick]);
+  const templates = templatesFetch.data?.items ?? [];
 
   const candidateKey = useMemo(() => {
     const dispatched = incidents.filter((i) => i.status === "dispatched");
@@ -139,6 +141,16 @@ export function MissionsPage() {
     () => dispatches.find((d) => d.dispatch_id === selectedDispatchId) ?? dispatches[0] ?? null,
     [dispatches, selectedDispatchId],
   );
+
+  const isSelectedActive = Boolean(selectedDispatch && ACTIVE_DISPATCH_STATUSES.has(selectedDispatch.status));
+  useEffect(() => {
+    if (!isSelectedActive) return;
+    const id = window.setInterval(() => {
+      setTelemetryTick((k) => k + 1);
+      setRefreshTick((k) => k + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isSelectedActive]);
 
   const telemetryFetch = useFetch(
     () => (selectedDispatch ? api.telemetry(selectedDispatch.dispatch_id) : Promise.resolve(null)),
@@ -261,7 +273,7 @@ export function MissionsPage() {
         badge={
           <div className="row" style={{ margin: 0 }}>
             <SimulatedBadge label="SIMULATED DISPATCH" />
-            <AvailabilityBadge availability="backend_pending" />
+            <AvailabilityBadge availability="live" />
           </div>
         }
         actions={
@@ -273,7 +285,8 @@ export function MissionsPage() {
       />
 
       <div className="banner banner-info" role="status">
-        Mission execution routes through <code>POST /incidents/&#123;id&#125;/dispatches</code> in simulation mode. Dedicated standalone multi-waypoint mission templates remain <strong>Backend Integration Pending</strong>.
+        Mission execution routes through <code>POST /incidents/&#123;id&#125;/dispatches</code> in simulation mode alongside{" "}
+        <strong>{templates.length}</strong> multi-waypoint patrol templates synced via <code>GET /missions</code>.
       </div>
 
       <ErrorBanner error={incidentsFetch.error ?? actionError} onRetry={reloadAll} />
@@ -407,6 +420,33 @@ export function MissionsPage() {
             emptyMessage="No completed, failed, or cancelled dispatches recorded yet."
             testId="missions-logs-table"
           />
+        </Panel>
+      )}
+
+      {templates.length > 0 && (
+        <Panel
+          title="Multi-Waypoint Patrol Mission Templates (GET /missions)"
+          badge={<AvailabilityBadge availability="live" />}
+        >
+          <div className="ops-priority-list" data-testid="mission-templates-list">
+            {templates.map((tpl) => (
+              <article key={tpl.mission_id} className="ops-priority-item">
+                <div className="ops-card-head">
+                  <div className="row" style={{ margin: 0 }}>
+                    <strong>{tpl.name}</strong>
+                    <Badge tone="info">{tpl.scenario.replace(/_/g, " ")}</Badge>
+                  </div>
+                  <StatusBadge status={tpl.status} />
+                </div>
+                <div className="ops-meta-list">
+                  <span>Waypoints: <strong>{tpl.waypoints.length}</strong></span>
+                  <span>Cruise: <strong>{tpl.cruise_speed_mps.toFixed(1)} m/s</strong></span>
+                  <span>Altitude: <strong>{tpl.altitude_m.toFixed(0)} m</strong></span>
+                  <span>Orbit Radius: <strong>{tpl.orbit_radius_m.toFixed(0)} m</strong></span>
+                </div>
+              </article>
+            ))}
+          </div>
         </Panel>
       )}
 

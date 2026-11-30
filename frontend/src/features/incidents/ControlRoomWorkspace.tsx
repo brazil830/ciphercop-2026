@@ -172,6 +172,17 @@ export function ControlRoomWorkspace({ mode = "control_room" }: { mode?: Workspa
   );
   const current =
     dispatches.data?.dispatches.find((d) => d.dispatch_id === selectedDispatchId) ?? dispatches.data?.dispatches[0];
+  const isCurrentActive = Boolean(
+    current && ["queued", "takeoff", "en_route", "on_station", "returning"].includes(current.status),
+  );
+  useEffect(() => {
+    if (!isCurrentActive) return;
+    const id = window.setInterval(() => {
+      setTelemetryTick((k) => k + 1);
+      setDispatchTick((k) => k + 1);
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [isCurrentActive]);
   const telemetry = useFetch(
     () => (current ? api.telemetry(current.dispatch_id) : Promise.resolve(null)),
     [current?.dispatch_id, current?.status, telemetryTick],

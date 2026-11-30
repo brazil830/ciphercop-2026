@@ -61,13 +61,12 @@ export function RolesPermissionsPage() {
         badge={
           <div className="row" style={{ margin: 0 }}>
             <AvailabilityBadge availability="live" />
-            <AvailabilityBadge availability="backend_pending" />
           </div>
         }
       />
 
       <div className="banner banner-info" role="status">
-        Frontend navigation and route guards only guide the interface. Every API endpoint independently validates permissions in <code>backend/app/core/permissions.py</code>; dynamic custom role creation remains <strong>Backend Integration Pending</strong>.
+        Frontend navigation and route guards only guide the interface. Every API endpoint independently validates permissions in <code>backend/app/core/permissions.py</code>.
       </div>
 
       <Panel title="Canonical Role Capabilities">

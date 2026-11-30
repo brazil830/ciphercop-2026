@@ -238,3 +238,132 @@ export interface RoleMetadata {
   defaultPath: string;
   scoped: boolean;
 }
+
+export interface MissionWaypoint {
+  label: string;
+  latitude: number;
+  longitude: number;
+  altitude_m: number;
+}
+
+export interface MissionTemplate {
+  mission_id: string;
+  name: string;
+  scenario: Scenario;
+  waypoints: MissionWaypoint[];
+  cruise_speed_mps: number;
+  altitude_m: number;
+  orbit_radius_m: number;
+  status: string;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface DroneUnit {
+  drone_id: string;
+  callsign: string;
+  model_name: string;
+  unit_type: "simulated" | "registered_hardware" | string;
+  status: string;
+  battery_pct: number;
+  gps_hdop: number;
+  rf_link_pct: number;
+  home: { latitude: number; longitude: number };
+  last_maintenance_at: string;
+  notes: string | null;
+  is_simulated: boolean;
+}
+
+export interface DroneFleetResponse {
+  items: DroneUnit[];
+  summary: {
+    total: number;
+    simulated_units: number;
+    registered_hardware_units: number;
+    maintenance_units: number;
+  };
+}
+
+export interface EmergencyResponder {
+  responder_id: string;
+  callsign: string;
+  unit_name: string;
+  agency_type: string;
+  status: string;
+  assigned_incident_id: string | null;
+  location: { latitude: number; longitude: number };
+  sla_target_sec: number;
+  last_ack_at: string | null;
+  updated_at: string;
+}
+
+export interface AiDetection {
+  detection_id: string;
+  incident_id: string;
+  detector_class: string;
+  label: string;
+  count_estimate: number;
+  confidence: number;
+  model_name: string;
+  source: string;
+  review_status: "unreviewed" | "verified" | "false_positive" | "rejected" | string;
+  reviewed_by: string | null;
+  observed_at: string;
+}
+
+export interface EvidenceIntegrityRecord {
+  artifact_id: string;
+  artifact_type: string;
+  recorded_at: string;
+  sha256: string;
+  previous_sha256: string;
+  verification_status: string;
+  custody_note: string;
+}
+
+export interface EvidenceIntegrityResponse {
+  incident_id: string;
+  chain_status: string;
+  head_sha256: string;
+  total_artifacts: number;
+  verified_at: string;
+  records: EvidenceIntegrityRecord[];
+}
+
+export interface GeofenceZone {
+  geofence_id: string;
+  name: string;
+  zone_type: string;
+  center: { latitude: number; longitude: number };
+  radius_m: number;
+  max_altitude_m: number;
+  active: boolean;
+  created_at: string;
+}
+
+export interface RegisteredVideoFeed {
+  input_id: string;
+  incident_id: string | null;
+  label: string;
+  location?: { latitude: number; longitude: number } | null;
+  location_verified: boolean;
+  processing_status: string;
+  received_at: string;
+}
+
+export interface AdminUserRecord extends User {
+  is_active: boolean;
+  created_at: string;
+}
+
+export interface OrganizationRecord {
+  organization_id: string;
+  agency_name: string;
+  ori_code: string;
+  jurisdiction: string;
+  agency_type: string;
+  verification_status: string;
+  contact_unit: string;
+  updated_at: string;
+}
+
